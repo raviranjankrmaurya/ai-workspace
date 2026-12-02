@@ -50,6 +50,9 @@ public class AppUser {
     @Column(name = "verification_sent_at")
     private Instant verificationSentAt;
 
+    @Column(name = "verification_otp_hash", length = 128)
+    private String verificationOtpHash;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -164,6 +167,14 @@ public class AppUser {
 
     public void setVerificationSentAt(Instant verificationSentAt) {
         this.verificationSentAt = verificationSentAt;
+    }
+
+    public String getVerificationOtpHash() {
+        return verificationOtpHash;
+    }
+
+    public void setVerificationOtpHash(String verificationOtpHash) {
+        this.verificationOtpHash = verificationOtpHash;
     }
 
     public Instant getCreatedAt() {

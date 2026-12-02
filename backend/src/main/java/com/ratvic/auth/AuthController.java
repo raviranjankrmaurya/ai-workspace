@@ -4,6 +4,7 @@ import com.ratvic.auth.dto.LoginRequest;
 import com.ratvic.auth.dto.RegisterRequest;
 import com.ratvic.auth.dto.VerificationStatusResponse;
 import com.ratvic.auth.dto.VerifyEmailRequest;
+import com.ratvic.auth.dto.VerifyOtpRequest;
 import com.ratvic.auth.dto.TokenResponse;
 import com.ratvic.common.api.ApiResponse;
 import com.ratvic.config.SecurityProperties;
@@ -83,6 +84,11 @@ public class AuthController {
     @PostMapping("/verify-email")
     public ApiResponse<UserResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         return ApiResponse.ok(emailVerificationService.verify(request.token()));
+    }
+
+    @PostMapping("/verify-email/otp")
+    public ApiResponse<UserResponse> verifyEmailWithOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        return ApiResponse.ok(emailVerificationService.verifyOtp(request.email(), request.otp()));
     }
 
     @PostMapping("/resend-verification")

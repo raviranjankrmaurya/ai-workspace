@@ -51,7 +51,9 @@ public class EmailVerificationService {
         AppUser managed = userRepository.findById(user.getId())
                 .orElseThrow(() -> new BadRequestException("User not found."));
         String token = randomToken();
+        String otp = randomOtp();
         managed.setVerificationTokenHash(sha256(token));
+        managed.setVerificationOtpHash(sha256(otp));
         managed.setVerificationExpiresAt(Instant.now().plus(TOKEN_TTL));
         managed.setVerificationSentAt(Instant.now());
         userRepository.save(managed);
@@ -61,17 +63,23 @@ public class EmailVerificationService {
                 <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:28px;
                             border:1px solid #DADCE0;border-radius:18px;color:#121317">
                   <h2 style="margin:0 0 8px;font-weight:500">Confirm your email</h2>
-                  <p style="color:#45474D;font-size:14px;line-height:1.6;margin:0 0 20px">
-                    Welcome to Ratvic. Confirm %s to finish setting up your workspace. The link expires in 24 hours.
+                  <p style="color:#45474D;font-size:14px;line-height:1.6;margin:0 0 18px">
+                    Welcome to Ratvic. Confirm %s to finish setting up your workspace.
                   </p>
-                  <p style="margin:0 0 22px">
+                  <p style="color:#757984;font-size:12px;margin:0 0 6px">Your verification code</p>
+                  <p style="margin:0 0 18px;font-size:30px;letter-spacing:8px;font-weight:600">%s</p>
+                  <p style="margin:0 0 20px">
                     <a href="%s" style="background:#121317;color:#fff;text-decoration:none;padding:11px 20px;
                        border-radius:999px;font-size:14px;display:inline-block">Verify email</a>
                   </p>
-                  <p style="color:#757984;font-size:12px;margin:0">If the button does not work, open: %s</p>
+                  <p style="color:#757984;font-size:12px;line-height:1.6;margin:0">
+                    Code or link, either works. Both expire in 24 hours. If you did not create this account,
+                    ignore this email. Link: %s
+                  </p>
                 </div>
-                """.formatted(managed.getEmail(), link, link);
-        String text = "Confirm your email for Ratvic: " + link + " (valid for 24 hours)";
+                """.formatted(managed.getEmail(), otp, link, link);
+        String text = "Your Ratvic verification code: " + otp + "\n"
+                + "Or open this link: " + link + "\n(valid for 24 hours)";
 
         boolean delivered = false;
         try {
@@ -116,6 +124,42 @@ public class EmailVerificationService {
         }
         user.setEmailVerified(true);
         user.setVerificationTokenHash(null);
+        user.setVerificationOtpHash(null);
+        user.setVerificationExpiresAt(null);
+        userRepository.save(user);
+        return UserResponse.from(user);
+    }
+
+    /**
+     * Verifies with the six-digit code from the email. The email address scopes the lookup so a code
+     * only ever matches the account it was sent to.
+     */
+    @Transactional
+    public UserResponse verifyOtp(String email, String otp) {
+        if (email == null || email.isBlank() || otp == null || otp.isBlank()) {
+            throw new BadRequestException("Enter the email address and the six-digit code.");
+        }
+        String code = otp.replaceAll("\\s", "");
+        if (!code.matches("\\d{6}")) {
+            throw new BadRequestException("The code is six digits.");
+        }
+        AppUser user = userRepository.findByEmailIgnoreCase(email.trim())
+                .orElseThrow(() -> new BadRequestException("That code is not valid."));
+        if (user.isEmailVerified()) {
+            throw new BadRequestException("This email is already verified.");
+        }
+        if (user.getVerificationOtpHash() == null || user.getVerificationExpiresAt() == null
+                || user.getVerificationExpiresAt().isBefore(Instant.now())) {
+            throw new BadRequestException("That code has expired. Request a new email.");
+        }
+        if (!MessageDigest.isEqual(
+                user.getVerificationOtpHash().getBytes(StandardCharsets.UTF_8),
+                sha256(code).getBytes(StandardCharsets.UTF_8))) {
+            throw new BadRequestException("That code is not valid.");
+        }
+        user.setEmailVerified(true);
+        user.setVerificationTokenHash(null);
+        user.setVerificationOtpHash(null);
         user.setVerificationExpiresAt(null);
         userRepository.save(user);
         return UserResponse.from(user);
@@ -127,6 +171,10 @@ public class EmailVerificationService {
 
     public String transport() {
         return emailSender.describe();
+    }
+
+    private String randomOtp() {
+        return String.valueOf(100000 + RANDOM.nextInt(900000));
     }
 
     private String randomToken() {

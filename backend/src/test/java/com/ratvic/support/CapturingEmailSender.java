@@ -36,6 +36,18 @@ public class CapturingEmailSender implements EmailSender {
         sent.clear();
     }
 
+    /** Extracts the six-digit code from the last verification email. */
+    public String lastOtp() {
+        for (int i = sent.size() - 1; i >= 0; i--) {
+            java.util.regex.Matcher matcher =
+                    java.util.regex.Pattern.compile("code:\\s*(\\d{6})").matcher(sent.get(i).text());
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        }
+        return null;
+    }
+
     /** Extracts the token from the last verification link. */
     public String lastToken() {
         for (int i = sent.size() - 1; i >= 0; i--) {

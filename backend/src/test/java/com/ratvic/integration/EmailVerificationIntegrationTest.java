@@ -66,6 +66,41 @@ class EmailVerificationIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void theEmailCarriesACodeThatVerifiesTheAccount() throws Exception {
+        String token = registerAndGetToken("otp@example.com");
+        String otp = mail.lastOtp();
+
+        assertThat(otp).isNotNull().matches("\\d{6}");
+        assertThat(mail.messages().get(0).text()).contains("Your Ratvic verification code: " + otp);
+
+        mockMvc.perform(post("/api/v1/auth/verify-email/otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"otp@example.com\",\"otp\":\"" + otp + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailVerified").value(true));
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailVerified").value(true));
+    }
+
+    @Test
+    void aWrongCodeIsRejectedAndTheAccountStaysUnverified() throws Exception {
+        String token = registerAndGetToken("wrongotp@example.com");
+        String otp = mail.lastOtp();
+        String wrong = "000000".equals(otp) ? "111111" : "000000";
+
+        mockMvc.perform(post("/api/v1/auth/verify-email/otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"wrongotp@example.com\",\"otp\":\"" + wrong + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailVerified").value(false));
+    }
+
+    @Test
     void rejectsAnUnknownOrExpiredToken() throws Exception {
         registerAndGetToken("badtoken@example.com");
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { MailWarning } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -37,10 +38,12 @@ export function VerificationBanner() {
       <span className="text-muted">
         {state.text ?? "Confirm your email address to secure your account."}
       </span>
+      <Link href="/verify-email" className="ml-auto text-accent hover:underline">
+        Enter code
+      </Link>
       <Button
         variant="ghost"
         size="sm"
-        className="ml-auto"
         onClick={() => void resend()}
         disabled={state.kind === "sending"}
       >

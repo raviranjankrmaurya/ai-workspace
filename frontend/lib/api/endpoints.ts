@@ -55,6 +55,11 @@ export const verificationApi = {
       method: "POST",
       body: JSON.stringify({ token }),
     }),
+  verifyOtp: (email: string, otp: string) =>
+    apiFetch<import("../types").User>("/api/v1/auth/verify-email/otp", {
+      method: "POST",
+      body: JSON.stringify({ email, otp }),
+    }),
   resend: () =>
     apiFetch<VerificationStatus>("/api/v1/auth/resend-verification", { method: "POST" }),
 };
