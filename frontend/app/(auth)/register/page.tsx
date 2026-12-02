@@ -94,7 +94,9 @@ export default function RegisterPage() {
           >
             <p className={notice.sent ? "text-ink" : "text-danger"}>{notice.message}</p>
             <p className="mt-1">
-              Code email me 6 digit ka aata hai; app khulne par upar &quot;Enter code&quot; se verify kar lein.
+              {notice.sent
+                ? "Code email me 6 digit ka aata hai; app khulne par upar \"Enter code\" se verify kar lein."
+                : "Operator fix: Resend me domain verify karke EMAIL_FROM set karein, ya SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD (Gmail app password) de dein."}
             </p>
             <button
               type="button"

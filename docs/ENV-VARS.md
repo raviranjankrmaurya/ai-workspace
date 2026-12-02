@@ -89,6 +89,13 @@ Per-provider tuning (optional): `OPENAI_BASE_URL`, `OPENAI_TIMEOUT`, `ANTHROPIC_
 | `EMAIL_FROM` | `Ratvic <noreply@yourdomain.com>` | Resend me verified domain | **Z** |
 | `APP_URL` | `https://ratvic-web.onrender.com` | aapka frontend URL | **Z** |
 | `RESEND_BASE_URL` | `https://api.resend.com` | default theek hai | O |
+| `SMTP_HOST` | `smtp.gmail.com` | SMTP transport (Resend se pehle try hota hai) | O |
+| `SMTP_PORT` | `587` | | O |
+| `SMTP_USERNAME` | `you@gmail.com` | | O |
+| `SMTP_PASSWORD` | Gmail App Password | 2FA on karke generate karein | O |
+| `SMTP_STARTTLS` | `true` | | O |
+
+SMTP ya Resend — **ek** chahiye. Dono set hain to SMTP jeetta hai.
 
 Bina `RESEND_API_KEY` app chalti hai — mail nahi jaata, link logs me aata hai, aur API
 `transportConfigured: false` batati hai.

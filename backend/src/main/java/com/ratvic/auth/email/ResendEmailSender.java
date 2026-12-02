@@ -55,16 +55,37 @@ public class ResendEmailSender implements EmailSender {
                     .retrieve()
                     .onStatus(status -> status.isError(), response -> response.bodyToMono(String.class)
                             .defaultIfEmpty("")
-                            .map(errorBody -> new IllegalStateException(
-                                    "Resend rejected the email (" + response.statusCode().value() + ")")))
+                            .map(errorBody -> new EmailDeliveryException(
+                                    "Resend rejected the message (" + response.statusCode().value() + "): "
+                                            + summarise(errorBody))))
                     .bodyToMono(String.class)
                     .timeout(Duration.ofSeconds(15))
                     .block();
             log.info("Verification email sent to {}", mask(to));
-        } catch (RuntimeException ex) {
-            log.warn("Could not send email via Resend to {}: {}", mask(to), ex.getMessage());
+        } catch (EmailDeliveryException ex) {
+            log.warn("Resend refused the email to {}: {}", mask(to), ex.getMessage());
             throw ex;
+        } catch (RuntimeException ex) {
+            log.warn("Could not reach Resend for {}: {}", mask(to), ex.getMessage());
+            throw new EmailDeliveryException("Could not reach Resend: " + ex.getMessage(), ex);
         }
+    }
+
+    /** Resend answers with JSON like {"message":"...","name":"validation_error"}; keep the message. */
+    private static String summarise(String body) {
+        if (body == null || body.isBlank()) {
+            return "no detail returned";
+        }
+        String trimmed = body.trim();
+        int key = trimmed.indexOf("\"message\"");
+        if (key >= 0) {
+            int start = trimmed.indexOf('"', trimmed.indexOf(':', key) + 1);
+            int end = start >= 0 ? trimmed.indexOf('"', start + 1) : -1;
+            if (start >= 0 && end > start) {
+                return trimmed.substring(start + 1, end);
+            }
+        }
+        return trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed;
     }
 
     private static String mask(String email) {

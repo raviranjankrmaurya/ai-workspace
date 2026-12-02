@@ -99,6 +99,24 @@ Optional tuning: `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `RATE_LIMIT_AUTH`, `RA
 Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par domain verify karke
 `EMAIL_FROM` usi domain se rakhein, warna delivery fail hoti hai.
 
+### Turant chalu karne ka rasta: SMTP (bina domain verify kiye)
+
+Resend ka test domain (`onboarding@resend.dev`) sirf **aapke apne Resend account ke email** par bhejta hai — us
+se doosre users ko OTP nahi jayega. Domain verify karne me DNS ka time lagta hai, tab tak SMTP use karein
+(transport order: SMTP -> Resend -> log):
+
+| Variable | Gmail example |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USERNAME` | `you@gmail.com` |
+| `SMTP_PASSWORD` | 16-char **App Password** (Google Account -> Security -> 2-Step Verification -> App passwords) |
+| `SMTP_STARTTLS` | `true` |
+| `EMAIL_FROM` | `Ratvic <you@gmail.com>` (SMTP username ke saath match hona chahiye) |
+
+Gmail free account se ~500 mail/day jate hain — chhote setup ke liye kaafi. Production ke liye apna domain
+verify karke Resend (ya Brevo/SES) par shift karein.
+
 **Mail nahi aa raha? Teen sabse common wajah:**
 
 1. **Email address hi deliverable nahi hai** — `abc@123.com`, `test@test`, `ravi@localhost` jaise addresses par
@@ -108,6 +126,9 @@ Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par do
    records) phir `EMAIL_FROM=Ratvic <noreply@yourdomain.com>`.
 3. **`RESEND_API_KEY` set nahi** — tab app mail bhejti hi nahi; register response me
    `verification.sent=false` aur `message` aata hai, aur UI wahi dikhata hai (fake "sent" nahi).
+
+Ab `verification.detail` me **transport ka apna message** bhi aata hai — jaise
+`Resend rejected the message (403): The gmail.com domain is not verified...` — guess karne ki zaroorat nahi.
 
 ## 3c. Users ki apni API key (BYOK)
 
