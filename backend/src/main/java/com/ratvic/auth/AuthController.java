@@ -50,10 +50,23 @@ public class AuthController {
     public ResponseEntity<ApiResponse<TokenResponse>> register(@Valid @RequestBody RegisterRequest request) {
         AuthService.Session session = authService.register(request);
         // Sent after the account exists; a delivery failure never blocks sign-up.
-        emailVerificationService.send(session.user());
+        EmailVerificationService.SendResult sent = emailVerificationService.send(session.user());
+        VerificationStatusResponse verification = new VerificationStatusResponse(sent.delivered(),
+                sent.transportConfigured(), sent.transport(), verificationMessage(sent));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken()).toString())
-                .body(ApiResponse.ok(toResponse(session)));
+                .body(ApiResponse.ok(new TokenResponse(session.accessToken(), "Bearer",
+                        session.expiresInSeconds(), UserResponse.from(session.user()), verification)));
+    }
+
+    private String verificationMessage(EmailVerificationService.SendResult result) {
+        if (!result.transportConfigured()) {
+            return "Email delivery is not configured on this deployment, so no code was sent. "
+                    + "Set RESEND_API_KEY and EMAIL_FROM, or ask the operator to.";
+        }
+        return result.delivered()
+                ? "Verification code sent. Check the inbox (and spam) for that address."
+                : "The email service rejected the message. Check EMAIL_FROM is a verified domain in Resend.";
     }
 
     @PostMapping("/login")

@@ -40,10 +40,10 @@ export const modelsApi = {
 
 export const keysApi = {
   list: () => apiFetch<UserKey[]>("/api/v1/users/me/keys"),
-  save: (provider: string, apiKey: string) =>
+  save: (provider: string, apiKey: string, baseUrl?: string, model?: string) =>
     apiFetch<UserKey>(`/api/v1/users/me/keys/${provider}`, {
       method: "PUT",
-      body: JSON.stringify({ apiKey }),
+      body: JSON.stringify({ apiKey, baseUrl, model }),
     }),
   remove: (provider: string) =>
     apiFetch<void>(`/api/v1/users/me/keys/${provider}`, { method: "DELETE" }),

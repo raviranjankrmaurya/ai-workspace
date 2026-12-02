@@ -99,6 +99,16 @@ Optional tuning: `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `RATE_LIMIT_AUTH`, `RA
 Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par domain verify karke
 `EMAIL_FROM` usi domain se rakhein, warna delivery fail hoti hai.
 
+**Mail nahi aa raha? Teen sabse common wajah:**
+
+1. **Email address hi deliverable nahi hai** — `abc@123.com`, `test@test`, `ravi@localhost` jaise addresses par
+   koi mail nahi ja sakta. Real domain (Gmail, Outlook, college/company) use karein.
+2. **`EMAIL_FROM` verified domain se nahi hai** — Resend ka default `onboarding@resend.dev` **sirf aapke apne
+   Resend account ke email** par bhejta hai. Apna domain verify karein (Resend → Domains → Add domain, DNS
+   records) phir `EMAIL_FROM=Ratvic <noreply@yourdomain.com>`.
+3. **`RESEND_API_KEY` set nahi** — tab app mail bhejti hi nahi; register response me
+   `verification.sent=false` aur `message` aata hai, aur UI wahi dikhata hai (fake "sent" nahi).
+
 ## 3c. Users ki apni API key (BYOK)
 
 Har user Settings -> **Your API keys** me apni provider key daal sakta hai. Key AES-GCM se encrypt hoke

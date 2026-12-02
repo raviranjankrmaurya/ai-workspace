@@ -13,6 +13,9 @@ import java.util.UUID;
 @Component
 public class ProviderResolver {
 
+    /** Catalog entries for user-defined endpoints are keyed {@code custom:<slug>}. */
+    public static final String CUSTOM_PREFIX = "custom:";
+
     private final ProviderRegistry providerRegistry;
     private final UserKeyService userKeyService;
 
@@ -22,6 +25,13 @@ public class ProviderResolver {
     }
 
     public AiProvider forUser(UUID userId, String providerKey) {
+        if (providerKey != null && providerKey.startsWith(CUSTOM_PREFIX)) {
+            String slug = providerKey.substring(CUSTOM_PREFIX.length());
+            return userKeyService.resolveCustom(userId, slug)
+                    .map(credential -> providerRegistry.resolve(slug, credential.apiKey(), credential.baseUrl()))
+                    .orElseThrow(() -> new ProviderNotConfiguredException(
+                            "This custom provider has no key. Add it in Settings -> API keys."));
+        }
         String ownKey = userKeyService.resolveApiKey(userId, providerKey).orElse(null);
         if (ownKey != null) {
             return providerRegistry.resolve(providerKey, ownKey);
@@ -31,6 +41,9 @@ public class ProviderResolver {
 
     /** True when either the server or the user has a credential for this provider. */
     public boolean isAvailable(UUID userId, String providerKey) {
+        if (providerKey != null && providerKey.startsWith(CUSTOM_PREFIX)) {
+            return userKeyService.hasKey(userId, providerKey.substring(CUSTOM_PREFIX.length()));
+        }
         return providerRegistry.isConfigured(providerKey) || userKeyService.hasKey(userId, providerKey);
     }
 

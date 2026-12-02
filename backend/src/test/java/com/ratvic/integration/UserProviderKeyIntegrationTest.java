@@ -100,6 +100,49 @@ class UserProviderKeyIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void acceptsAnyOpenAiCompatibleProvider() throws Exception {
+        String token = registerAndGetToken("custom@example.com");
+
+        mockMvc.perform(put("/api/v1/users/me/keys/openrouter")
+                        .header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"apiKey\":\"sk-or-v1-abcdef123456\","
+                                + "\"baseUrl\":\"https://openrouter.ai/api/v1\","
+                                + "\"model\":\"meta-llama/llama-3.1-70b-instruct\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.custom").value(true))
+                .andExpect(jsonPath("$.data.baseUrl").value("https://openrouter.ai/api/v1"))
+                .andExpect(jsonPath("$.data.model").value("meta-llama/llama-3.1-70b-instruct"));
+
+        // The endpoint shows up as a model only for its owner.
+        mockMvc.perform(get("/api/v1/models").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.modelKey == 'custom:openrouter')].available").value(true));
+
+        String stranger = registerAndGetToken("customstranger@example.com");
+        mockMvc.perform(get("/api/v1/models").header("Authorization", bearer(stranger)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.modelKey == 'custom:openrouter')]").isEmpty());
+    }
+
+    @Test
+    void aCustomProviderNeedsABaseUrlAndModel() throws Exception {
+        String token = registerAndGetToken("custombad@example.com");
+
+        mockMvc.perform(put("/api/v1/users/me/keys/myendpoint")
+                        .header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"apiKey\":\"sk-something-long-enough\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/v1/users/me/keys/myendpoint")
+                        .header("Authorization", bearer(token))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"apiKey\":\"sk-something-long-enough\",\"baseUrl\":\"ftp://x\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void keysArePrivateToTheOwner() throws Exception {
         String owner = registerAndGetToken("keyowner@example.com");
         String stranger = registerAndGetToken("keystranger@example.com");

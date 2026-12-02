@@ -9,6 +9,8 @@ import com.ratvic.model.dto.ProviderResponse;
 import com.ratvic.provider.AiProvider;
 import com.ratvic.provider.ProviderRegistry;
 import com.ratvic.provider.ProviderResolver;
+import com.ratvic.user.UserKeyService;
+import com.ratvic.user.UserProviderKey;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class ModelCatalogService {
     private final ModelProviderRepository providerRepository;
     private final ProviderRegistry providerRegistry;
     private final ProviderResolver providerResolver;
+    private final UserKeyService userKeyService;
     private final CacheService cacheService;
     private final CacheProperties cacheProperties;
 
@@ -39,12 +42,14 @@ public class ModelCatalogService {
                                ModelProviderRepository providerRepository,
                                ProviderRegistry providerRegistry,
                                ProviderResolver providerResolver,
+                               UserKeyService userKeyService,
                                CacheService cacheService,
                                CacheProperties cacheProperties) {
         this.modelRepository = modelRepository;
         this.providerRepository = providerRepository;
         this.providerRegistry = providerRegistry;
         this.providerResolver = providerResolver;
+        this.userKeyService = userKeyService;
         this.cacheService = cacheService;
         this.cacheProperties = cacheProperties;
     }
@@ -130,14 +135,29 @@ public class ModelCatalogService {
         if (userId == null) {
             return onlyAvailable ? base.stream().filter(ModelResponse::available).toList() : base;
         }
-        List<ModelResponse> overlaid = base.stream()
+        List<ModelResponse> overlaid = new java.util.ArrayList<>(base.stream()
                 .map(model -> {
                     boolean available = model.available() || providerResolver.isAvailable(userId, model.provider());
                     return new ModelResponse(model.modelKey(), model.displayName(), model.provider(), model.tier(),
                             model.contextWindow(), model.maxOutputTokens(), model.capabilities(),
                             model.supportsStreaming(), model.supportsTools(), model.isDefault(), available);
                 })
-                .toList();
+                .toList());
+        // The caller's own OpenAI-compatible endpoints appear as models only for them.
+        for (UserProviderKey key : userKeyService.customKeys(userId)) {
+            overlaid.add(new ModelResponse(
+                    ProviderResolver.CUSTOM_PREFIX + key.getProviderKey(),
+                    key.getModelKey() + " (" + key.getProviderKey() + ")",
+                    "custom",
+                    "CUSTOM",
+                    128_000,
+                    4096,
+                    List.of("chat", "streaming"),
+                    true,
+                    false,
+                    false,
+                    true));
+        }
         return onlyAvailable ? overlaid.stream().filter(ModelResponse::available).toList() : overlaid;
     }
 
@@ -163,6 +183,13 @@ public class ModelCatalogService {
     /** User-aware variant: the caller's own key counts as configured. */
     @Transactional(readOnly = true)
     public ModelConfiguration requireModel(String modelKey, java.util.UUID userId) {
+        if (modelKey != null && modelKey.startsWith(ProviderResolver.CUSTOM_PREFIX)) {
+            String slug = modelKey.substring(ProviderResolver.CUSTOM_PREFIX.length());
+            UserKeyService.CustomCredential credential = userKeyService.resolveCustom(userId, slug)
+                    .orElseThrow(() -> new BadRequestException("That custom model is not configured."));
+            return ModelConfiguration.custom(modelKey, credential.modelKey(),
+                    credential.modelKey() + " (" + slug + ")", modelKey, 4096);
+        }
         ModelConfiguration config = requireModelConfig(modelKey);
         if (!providerResolver.isAvailable(userId, config.getProvider().getKey())) {
             throw new ProviderNotConfiguredException(

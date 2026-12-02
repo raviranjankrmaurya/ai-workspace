@@ -176,6 +176,8 @@ export interface UsageSummary {
 }
 
 export interface AuthSession {
+  /** Only present on register: whether the verification mail really left. */
+  verification?: VerificationStatus;
   accessToken: string;
   tokenType: string;
   expiresInSeconds: number;
@@ -214,6 +216,9 @@ export interface UserKey {
   hint: string;
   configured: boolean;
   serverConfigured: boolean;
+  baseUrl: string | null;
+  model: string | null;
+  custom: boolean;
   updatedAt: string;
   lastUsedAt: string | null;
 }

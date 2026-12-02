@@ -126,6 +126,18 @@ taur par `/data`, kyunki Render par `/data` sirf **disk attach** karne par milta
 Naye build me app is halat me crash nahi hoti: warning log karke `/tmp/ratvic-artifacts` par chalti hai. Asli
 path `GET /api/v1/admin/provider-health` ke `storage` field me milta hai.
 
+## Verification code nahi aa raha / "That code is not valid"
+
+1. **Address deliverable hona chahiye.** `abc@123.com` jaisa domain mail accept nahi karta — Gmail/Outlook jaisa
+   real inbox use karein.
+2. **`RESEND_API_KEY` + verified `EMAIL_FROM`.** `onboarding@resend.dev` sirf Resend account owner ko bhejta hai;
+   baaki sab ke liye apna domain verify karein.
+3. **Purana account.** OTP column V5 migration se aaya hai; us se pehle bane account ke paas code nahi hoga.
+   Banner me **Resend email** dabaein — naya code ban jayega.
+4. **Code 24 ghante me expire** hota hai aur email address se bandha hota hai (doosre account par kaam nahi karega).
+5. Register response me `verification.sent` dekhein: `false` matlab mail nikla hi nahi (transport ya address ki
+   dikkat), `true` matlab nikla — spam folder bhi dekh lein.
+
 ## A 403 whose body is not Ratvic's JSON and is not CORS
 
 Some port previews and corporate gateways reject write requests outright. `/diagnose` tells you which row

@@ -74,21 +74,29 @@ public class ProviderRegistry {
      * (provider, key) pair so a user's key does not rebuild an HTTP client on every request.
      */
     public AiProvider resolve(String providerKey, String overrideApiKey) {
+        return resolve(providerKey, overrideApiKey, null);
+    }
+
+    /** Same as {@link #resolve(String, String)} but against a user-supplied OpenAI-compatible base URL. */
+    public AiProvider resolve(String providerKey, String overrideApiKey, String overrideBaseUrl) {
         if (overrideApiKey == null || overrideApiKey.isBlank()) {
             return require(providerKey);
         }
         String provider = providerKey.toLowerCase(Locale.ROOT);
-        String cacheKey = provider + ":" + Integer.toHexString(overrideApiKey.hashCode());
+        String cacheKey = provider + ":" + (overrideBaseUrl == null ? "" : overrideBaseUrl)
+                + ":" + Integer.toHexString(overrideApiKey.hashCode());
         if (overrides.size() > 500) {
             overrides.clear();
         }
-        return overrides.computeIfAbsent(cacheKey, key -> build(provider, overrideApiKey));
+        return overrides.computeIfAbsent(cacheKey, key -> build(provider, overrideApiKey, overrideBaseUrl));
     }
 
-    private AiProvider build(String providerKey, String apiKey) {
+    private AiProvider build(String providerKey, String apiKey, String overrideBaseUrl) {
         ProviderSettings base = properties.forKey(providerKey);
-        ProviderSettings settings = new ProviderSettings(apiKey,
-                base == null ? null : base.baseUrl(),
+        String baseUrl = overrideBaseUrl != null && !overrideBaseUrl.isBlank()
+                ? overrideBaseUrl
+                : (base == null ? null : base.baseUrl());
+        ProviderSettings settings = new ProviderSettings(apiKey, baseUrl,
                 base == null ? java.time.Duration.ofSeconds(60) : base.timeout());
         return switch (providerKey) {
             case "anthropic" -> new AnthropicProvider(settings, objectMapper);

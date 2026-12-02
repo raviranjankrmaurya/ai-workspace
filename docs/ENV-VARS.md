@@ -63,6 +63,10 @@ Redis down ho jaye to app crash nahi hoti — cache miss + rate limit fail-open.
 | `MISTRAL_API_KEY` | `...` | console.mistral.ai → API keys | O |
 | `GROQ_API_KEY` | `gsk_...` | console.groq.com → API keys | O |
 
+**Kisi bhi doosre provider ke liye env var nahi chahiye** — user Settings -> Your API keys me "Add any
+OpenAI-compatible API" se khud add kar sakta hai (name + base URL + model id + key). Sirf tab env var chahiye
+jab aap server-level default dena chahein.
+
 Per-provider tuning (optional): `OPENAI_BASE_URL`, `OPENAI_TIMEOUT`, `ANTHROPIC_BASE_URL`,
 `ANTHROPIC_TIMEOUT`, `GOOGLE_AI_BASE_URL`, `GOOGLE_AI_TIMEOUT`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_TIMEOUT`,
 `XAI_BASE_URL`, `XAI_TIMEOUT`, `MISTRAL_BASE_URL`, `MISTRAL_TIMEOUT`, `GROQ_BASE_URL`, `GROQ_TIMEOUT`.

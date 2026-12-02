@@ -26,11 +26,17 @@ export function ApiKeysSection({ providers }: { providers: ProviderInfo[] }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [custom, setCustom] = useState({ name: "", baseUrl: "", model: "", apiKey: "" });
 
   const stored = new Map((keys.data ?? []).map((key) => [key.provider, key]));
-  const rows = providers.length
+  const builtIn = providers.length
     ? providers
     : Object.keys(LABELS).map((key) => ({ key, displayName: LABELS[key].name, configured: false }));
+  // User-defined OpenAI-compatible endpoints are not in the server catalog; they live in the key list.
+  const customRows = (keys.data ?? [])
+    .filter((key) => key.custom)
+    .map((key) => ({ key: key.provider, displayName: key.provider, configured: false }));
+  const rows = [...builtIn, ...customRows];
 
   const save = async (provider: string) => {
     const value = (drafts[provider] ?? "").trim();
@@ -47,6 +53,33 @@ export function ApiKeysSection({ providers }: { providers: ProviderInfo[] }) {
       setMessage({
         kind: "error",
         text: error instanceof ApiError ? error.message : "Could not save that key.",
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveCustom = async () => {
+    const name = custom.name.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "-");
+    if (!name || !custom.baseUrl.trim() || !custom.model.trim() || !custom.apiKey.trim()) {
+      setMessage({ kind: "error", text: "Name, base URL, model id aur API key — chaaron chahiye." });
+      return;
+    }
+    setBusy("__custom__");
+    setMessage(null);
+    try {
+      await keysApi.save(name, custom.apiKey.trim(), custom.baseUrl.trim(), custom.model.trim());
+      setCustom({ name: "", baseUrl: "", model: "", apiKey: "" });
+      await queryClient.invalidateQueries({ queryKey: ["user-keys"] });
+      await queryClient.invalidateQueries({ queryKey: ["models"] });
+      setMessage({
+        kind: "ok",
+        text: `${name} added. Model picker me "custom:${name}" ab available hai.`,
+      });
+    } catch (error) {
+      setMessage({
+        kind: "error",
+        text: error instanceof ApiError ? error.message : "Could not save that provider.",
       });
     } finally {
       setBusy(null);
@@ -132,12 +165,68 @@ export function ApiKeysSection({ providers }: { providers: ProviderInfo[] }) {
                   Save
                 </Button>
               </div>
-              <p className="mt-1.5 text-caption text-soft">
-                Server fallback: <code>{label.env}</code>
-              </p>
+              {own?.custom ? (
+                <p className="mt-1.5 text-caption text-soft">
+                  <code>{own.baseUrl}</code> · model <code>{own.model}</code>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-caption text-soft">
+                  Server fallback: <code>{label.env}</code>
+                </p>
+              )}
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-3 rounded-card border border-hairline px-3 py-3">
+        <p className="text-small text-ink">Koi bhi OpenAI-compatible API add karein</p>
+        <p className="mt-0.5 text-caption text-muted">
+          OpenRouter, Together, Fireworks, vLLM, Ollama — jo bhi <code>/chat/completions</code> deta ho. Key sirf
+          aapke account ke liye use hoti hai.
+        </p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <Input
+            value={custom.name}
+            onChange={(event) => setCustom((current) => ({ ...current, name: event.target.value }))}
+            placeholder="name (openrouter)"
+            aria-label="Custom provider name"
+            className="h-9"
+          />
+          <Input
+            value={custom.baseUrl}
+            onChange={(event) => setCustom((current) => ({ ...current, baseUrl: event.target.value }))}
+            placeholder="https://openrouter.ai/api/v1"
+            aria-label="Custom provider base URL"
+            className="h-9"
+          />
+          <Input
+            value={custom.model}
+            onChange={(event) => setCustom((current) => ({ ...current, model: event.target.value }))}
+            placeholder="meta-llama/llama-3.1-70b-instruct"
+            aria-label="Custom provider model id"
+            className="h-9"
+          />
+          <Input
+            type="password"
+            autoComplete="off"
+            value={custom.apiKey}
+            onChange={(event) => setCustom((current) => ({ ...current, apiKey: event.target.value }))}
+            placeholder="sk-..."
+            aria-label="Custom provider API key"
+            className="h-9"
+          />
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mt-2"
+          onClick={() => void saveCustom()}
+          disabled={busy === "__custom__"}
+        >
+          {busy === "__custom__" ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+          Add provider
+        </Button>
       </div>
 
       {message ? (

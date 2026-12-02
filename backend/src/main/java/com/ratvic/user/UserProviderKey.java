@@ -35,6 +35,14 @@ public class UserProviderKey {
     @Column(name = "key_hint", nullable = false, length = 16)
     private String keyHint;
 
+    /** Only set for custom (user-defined) providers, e.g. https://openrouter.ai/api/v1 */
+    @Column(name = "base_url", length = 400)
+    private String baseUrl;
+
+    /** Only set for custom providers: the model id sent to that endpoint. */
+    @Column(name = "model_key", length = 200)
+    private String modelKey;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -47,12 +55,15 @@ public class UserProviderKey {
     protected UserProviderKey() {
     }
 
-    public UserProviderKey(UUID userId, String providerKey, String encryptedKey, String keyHint) {
+    public UserProviderKey(UUID userId, String providerKey, String encryptedKey, String keyHint,
+                           String baseUrl, String modelKey) {
         this.id = UUID.randomUUID();
         this.userId = userId;
         this.providerKey = providerKey;
         this.encryptedKey = encryptedKey;
         this.keyHint = keyHint;
+        this.baseUrl = baseUrl;
+        this.modelKey = modelKey;
     }
 
     @PrePersist
@@ -70,9 +81,19 @@ public class UserProviderKey {
         updatedAt = Instant.now();
     }
 
-    public void rotate(String encryptedKey, String keyHint) {
+    public void rotate(String encryptedKey, String keyHint, String baseUrl, String modelKey) {
         this.encryptedKey = encryptedKey;
         this.keyHint = keyHint;
+        this.baseUrl = baseUrl;
+        this.modelKey = modelKey;
+    }
+
+    public String getBaseUrl() {
+        return baseUrl;
+    }
+
+    public String getModelKey() {
+        return modelKey;
     }
 
     public void markUsed() {

@@ -63,6 +63,28 @@ public class ModelConfiguration {
     protected ModelConfiguration() {
     }
 
+    /**
+     * In-memory configuration for a user's own OpenAI-compatible endpoint. It is never persisted:
+     * it exists so the orchestration layer can treat custom models exactly like catalog models.
+     */
+    public static ModelConfiguration custom(String requestedKey, String apiModelId, String displayName,
+                                            String providerKey, int maxOutputTokens) {
+        ModelConfiguration config = new ModelConfiguration();
+        config.id = java.util.UUID.randomUUID();
+        config.provider = new ModelProvider(providerKey, displayName, true);
+        config.modelKey = apiModelId;
+        config.displayName = displayName;
+        config.contextWindow = 128_000;
+        config.maxOutputTokens = maxOutputTokens;
+        config.capabilities = "chat,streaming";
+        config.tier = "CUSTOM";
+        config.supportsStreaming = true;
+        config.supportsTools = false;
+        config.defaultModel = false;
+        config.enabled = true;
+        return config;
+    }
+
     public List<String> capabilityList() {
         if (capabilities == null || capabilities.isBlank()) {
             return List.of();

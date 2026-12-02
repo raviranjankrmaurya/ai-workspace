@@ -37,6 +37,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
   const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<{ sent: boolean; message: string } | null>(null);
   const {
     register,
     handleSubmit,
@@ -55,6 +56,15 @@ export default function RegisterPage() {
         displayName: values.displayName,
       });
       setSession(session);
+      const verification = session.verification;
+      if (verification && !verification.sent) {
+        // Say it plainly instead of pretending a mail went out.
+        setNotice({ sent: false, message: verification.message });
+        return;
+      }
+      if (verification?.sent) {
+        setNotice({ sent: true, message: verification.message });
+      }
       router.replace("/chat");
     } catch (caught) {
       setError(caught);
@@ -76,6 +86,27 @@ export default function RegisterPage() {
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error ? <ErrorState error={error} title="Could not create the account" /> : null}
+        {notice ? (
+          <div
+            className={
+              notice.sent
+                ? "rounded-card border border-hairline bg-surface-muted px-3.5 py-2.5 text-caption text-muted"
+                : "rounded-card border border-danger/25 bg-danger/[0.04] px-3.5 py-2.5 text-caption text-muted"
+            }
+          >
+            <p className={notice.sent ? "text-ink" : "text-danger"}>{notice.message}</p>
+            <p className="mt-1">
+              Code email me 6 digit ka aata hai; app khulne par upar &quot;Enter code&quot; se verify kar lein.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.replace("/chat")}
+              className="mt-1.5 text-accent hover:underline"
+            >
+              Continue to Ratvic →
+            </button>
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor="displayName">Name</Label>
           <Input id="displayName" placeholder="Raviranjan Kumar" {...register("displayName")} />

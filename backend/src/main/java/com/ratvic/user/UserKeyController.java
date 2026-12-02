@@ -36,7 +36,8 @@ public class UserKeyController {
     public ApiResponse<UserKeyResponse> save(@AuthenticationPrincipal UserPrincipal principal,
                                              @PathVariable String provider,
                                              @Valid @RequestBody SaveUserKeyRequest request) {
-        return ApiResponse.ok(userKeyService.save(principal.id(), provider, request.apiKey()));
+        return ApiResponse.ok(userKeyService.save(principal.id(), provider, request.apiKey(),
+                request.baseUrl(), request.model()));
     }
 
     @DeleteMapping("/{provider}")

@@ -5,8 +5,10 @@ One workspace for AI chat, grounded search, tools and documents.
 - **One ask surface** — search and chat in a single box. Pick *Search* to ground the answer in live sources
   with citations, or *Chat* to answer from the model alone; follow-ups stay in the same thread.
 - **Incognito** — one toggle: nothing is written to the database, yet answers still cite real sources.
-- **Bring your own key** — each user can store their own provider API key in Settings; it is encrypted with
-  AES-GCM, only the last four characters are shown back, and it is used for that user's requests only.
+- **Bring your own key** — each user can store a key for a built-in provider *or* for any
+  OpenAI-compatible endpoint they name (OpenRouter, Together, Fireworks, vLLM, Ollama, a self-hosted gateway)
+  by giving a name, base URL and model id. Keys are encrypted with AES-GCM, only the last four characters are
+  shown back, and they are used for that user's requests only.
 - **Email verification** — sign-up sends a verification link (Resend API), with a resend endpoint that is
   rate limited and reports honestly when no mail transport is configured.
 - **Discover** — live headlines for eight topics, pulled from your search provider with images.
