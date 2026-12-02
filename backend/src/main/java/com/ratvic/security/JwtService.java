@@ -24,10 +24,25 @@ public class JwtService {
     private final Duration accessTokenTtl;
 
     public JwtService(SecurityProperties properties) {
-        String secret = properties.jwtSecret();
-        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalStateException(
-                    "app.security.jwt-secret (JWT_SECRET) must be at least 32 bytes long.");
+        // A value pasted from a dashboard often carries a trailing newline or spaces.
+        String secret = properties.jwtSecret() == null ? "" : properties.jwtSecret().trim();
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("""
+
+                    JWT_SECRET is missing, empty or shorter than 32 bytes, so access tokens cannot be signed.
+                    An empty environment variable counts as missing.
+
+                    1. Generate a value (any machine with openssl):
+                         openssl rand -base64 48
+                    2. Render: Dashboard -> your service -> Environment -> Add Environment Variable
+                         JWT_SECRET = <the value>
+                       Then save; the service restarts automatically.
+                    3. Docker Compose / local: put it in .env
+                         JWT_SECRET=<the value>
+
+                    APP_ENCRYPTION_KEY has the same rule (32+ bytes); without it, keys are derived from
+                    JWT_SECRET, so changing JWT_SECRET later invalidates users' stored provider keys.
+                    """);
         }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenTtl = properties.accessTokenTtl() == null ? Duration.ofMinutes(15) : properties.accessTokenTtl();

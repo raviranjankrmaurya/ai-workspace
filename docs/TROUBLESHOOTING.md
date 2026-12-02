@@ -87,6 +87,28 @@ CORS_ALLOWED_ORIGINS=https://your-frontend-host
 Confirm with `/diagnose`: every row should read `401 · application/json`. If a row says
 `Invalid CORS request`, the Origin is still reaching the API.
 
+## Render deploy: "Exited with status 1" right after startup
+
+Log me ye line dhundein:
+
+```
+java.lang.IllegalStateException: app.security.jwt-secret (JWT_SECRET) must be at least 32 bytes long.
+```
+
+Matlab `JWT_SECRET` set nahi hai, khaali hai, ya 32 bytes se chhota hai. App jaan-boojh kar fail hoti hai —
+kamzor secret se tokens sign karna unsafe hai.
+
+```bash
+./scripts/generate-secrets.sh      # JWT_SECRET aur APP_ENCRYPTION_KEY print karta hai
+```
+
+Render → service → **Environment** me dono add karein (value me newline na aaye), save karein — service
+restart hoke up ho jayegi. `APP_ENCRYPTION_KEY` ke bina keys `JWT_SECRET` se derive hoti hain, is liye use bhi
+set karein aur baad me badlein nahi (warna users ki stored provider keys decrypt nahi hongi).
+
+Deploy log me `No open ports detected, continuing to scan...` dikhna normal hai jab app start hote waqt crash
+ho jaye — port bind hi nahi hota. Pehle asli exception padhein, usi ke baad port ki baat karein.
+
 ## A 403 whose body is not Ratvic's JSON and is not CORS
 
 Some port previews and corporate gateways reject write requests outright. `/diagnose` tells you which row

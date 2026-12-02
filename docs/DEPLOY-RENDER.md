@@ -44,32 +44,6 @@ Upstash tips:
 5. Dono services live hone ke baad **ratvic-api** par `CORS_ALLOWED_ORIGINS` = frontend URL
    (jaise `https://ratvic-web.onrender.com`) set karke redeploy karein.
 
-## 2a. Manual web service (New -> Web Service) — exact values
-
-Render ka "New Web Service" form bharne ke liye:
-
-| Field | Backend (`ratvic-api`) | Frontend (`ratvic-web`) |
-|---|---|---|
-| Language / Runtime | **Docker** | **Docker** |
-| Branch | `main` | `main` |
-| Root Directory | `backend` | `frontend` |
-| Dockerfile Path | `./Dockerfile` | `./Dockerfile` |
-| Region | Oregon (US West) — jahan aapki doosri services hain | **wahi region** |
-| Health Check Path | `/actuator/health` | `/login` |
-| Plan | Starter ($7) recommended | Starter ($7) |
-
-Do services **same region** me rakhein, warna private network (`http://ratvic-api:10000`) kaam nahi karega.
-
-**Free plan ke do sach:**
-1. **Persistent disk nahi milta** — is liye `ARTIFACT_STORAGE_DIR` disk mount nahi kar sakte. Artifacts (PDF/Word/PPT) chalenge
-   par redeploy ya restart par ud jayenge. Permanent chahiye to Starter plan + disk (`/data`, 1 GB).
-2. **512 MB RAM** — Spring Boot ke liye tight hai. `JAVA_OPTS=-XX:MaxRAMPercentage=70 -XX:+UseSerialGC` set karein
-   warna OOM kill ho sakta hai. Cold start bhi ~50 s lagega (free instance idle par so jaati hai).
-
-**Backend ka internal URL** (frontend ke `BACKEND_INTERNAL_URL` me daalna hai):
-`http://ratvic-api:10000` — Render Docker services ko `PORT=10000` deta hai, aur hamara app `PORT` padhta hai.
-Service ka naam alag rakha ho to `<service-name>:10000` use karein.
-
 ## 2. Manual (sirf dashboard se)
 
 | Service | Type | Settings |
