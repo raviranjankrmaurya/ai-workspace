@@ -11,6 +11,9 @@ import type { NextRequest } from "next/server";
  */
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+// Streaming answers can outlive the default function budget. 300s is the Pro ceiling; the Hobby plan
+// caps it lower (60s), so very long answers may be cut there.
+export const maxDuration = 300;
 
 /**
  * Accepts either a full URL (http://backend:8080) or a bare host:port, which is what a platform
