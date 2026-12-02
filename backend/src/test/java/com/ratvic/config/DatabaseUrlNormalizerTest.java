@@ -41,6 +41,21 @@ class DatabaseUrlNormalizerTest {
     }
 
     @Test
+    void keepsNeonStyleParameters() {
+        MockEnvironment environment = env(
+                "postgresql://neondb_owner:npg_secret@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb"
+                        + "?sslmode=require&channel_binding=require");
+
+        normalizer.postProcessEnvironment(environment, new SpringApplication());
+
+        assertThat(environment.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://ep-cool-name-123456.eu-central-1.aws.neon.tech:5432/neondb"
+                        + "?sslmode=require&channel_binding=require");
+        assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("neondb_owner");
+        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("npg_secret");
+    }
+
+    @Test
     void leavesJdbcUrlsAlone() {
         MockEnvironment environment = env("jdbc:postgresql://localhost:5432/ratvic");
 

@@ -1,0 +1,89 @@
+# Render Blueprint — Ratvic with Render-managed Postgres + Key Value.
+#
+# Use this instead of render.yaml when you do not want to bring your own Neon / Upstash:
+# Render Dashboard -> New -> Blueprint -> set the blueprint path to render.managed.yaml.
+databases:
+  - name: ratvic-db
+    databaseName: ratvic
+    user: ratvic
+    plan: free
+    region: singapore
+
+services:
+  - type: redis
+    name: ratvic-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  - type: web
+    name: ratvic-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: starter
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    disk:
+      name: ratvic-artifacts
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ratvic-db
+          property: connectionString
+      - key: REDIS_HOST
+        fromService:
+          type: redis
+          name: ratvic-cache
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: redis
+          name: ratvic-cache
+          property: port
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: CACHE_REDIS_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_REDIS_ENABLED
+        value: "true"
+      - key: REFRESH_COOKIE_SECURE
+        value: "true"
+      - key: ARTIFACT_STORAGE_DIR
+        value: /data/artifacts
+      - key: APP_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SEARCH_PROVIDER
+        value: serper
+      - key: SERPER_API_KEY
+        sync: false
+
+  - type: web
+    name: ratvic-web
+    runtime: docker
+    dockerContext: ./frontend
+    dockerfilePath: ./frontend/Dockerfile
+    plan: starter
+    region: singapore
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: BACKEND_INTERNAL_URL
+        fromService:
+          type: web
+          name: ratvic-api
+          property: hostport

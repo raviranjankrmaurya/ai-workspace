@@ -36,10 +36,21 @@ spring:
       max-request-size: 12MB
   data:
     redis:
+      # REDIS_URL (redis:// or rediss://) fills host/port/credentials/TLS automatically;
+      # the individual variables stay available for manual setups.
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_TLS:false}
       timeout: 2s
       connect-timeout: 2s
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 1
   mvc:
     async:
       request-timeout: 300000

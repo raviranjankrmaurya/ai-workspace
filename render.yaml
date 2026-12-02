@@ -1,23 +1,12 @@
-# Render Blueprint — Ratvic
+# Render Blueprint — Ratvic (backend only, your own Neon + Redis)
 #
-# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo -> Apply.
-# Values marked sync:false are the secrets you paste in the dashboard afterwards (never stored in git).
-databases:
-  - name: ratvic-db
-    databaseName: ratvic
-    user: ratvic
-    plan: free
-    region: singapore
-
+# This file assumes you bring the managed services yourself:
+#   DATABASE_URL  Neon Postgres   (postgres://...?sslmode=require)
+#   REDIS_URL     Upstash / Redis Cloud (rediss://...)
+# Paste both as secrets in the dashboard (they are marked sync: false).
+#
+# Prefer Render-managed Postgres + Key Value instead? See render.managed.yaml.
 services:
-  # --- Redis (Render Key Value): shared cache + rate limiting --------------------------------
-  - type: redis
-    name: ratvic-cache
-    plan: free
-    region: singapore
-    maxmemoryPolicy: allkeys-lru
-    ipAllowList: []
-
   # --- Backend: Spring Boot API --------------------------------------------------------------
   - type: web
     name: ratvic-api
@@ -34,32 +23,28 @@ services:
       sizeGB: 1
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: ratvic-db
-          property: connectionString
+        sync: false
+      - key: REDIS_URL
+        sync: false
       - key: JWT_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
         generateValue: true
       - key: CACHE_REDIS_ENABLED
         value: "true"
       - key: RATE_LIMIT_REDIS_ENABLED
         value: "true"
-      - key: REDIS_HOST
-        fromService:
-          type: redis
-          name: ratvic-cache
-          property: host
-      - key: REDIS_PORT
-        fromService:
-          type: redis
-          name: ratvic-cache
-          property: port
-      - key: REDIS_HEALTH_ENABLED
-        value: "false"
       - key: REFRESH_COOKIE_SECURE
         value: "true"
       - key: ARTIFACT_STORAGE_DIR
         value: /data/artifacts
+      - key: APP_URL
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
         sync: false
       - key: OPENAI_API_KEY
         sync: false
@@ -77,11 +62,11 @@ services:
         sync: false
       - key: SEARCH_PROVIDER
         value: serper
+      - key: SERPER_API_KEY
+        sync: false
       - key: TAVILY_API_KEY
         sync: false
       - key: BRAVE_SEARCH_API_KEY
-        sync: false
-      - key: SERPER_API_KEY
         sync: false
       - key: LOG_LEVEL
         value: INFO

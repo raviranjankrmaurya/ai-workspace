@@ -3,6 +3,34 @@
 Do Docker web services, ek Postgres database aur ek Key Value (Redis). Frontend `/api` ko API service par
 proxy karta hai, is liye browser sirf ek hi origin se baat karta hai — CORS setup ki zaroorat nahi.
 
+## 0. Apne managed services (Neon + Upstash) ke saath
+
+Agar Postgres Neon se aur Redis Upstash/Redis Cloud se le rahe hain, to sirf **do env vars** kaafi hain —
+`DATABASE_URL` aur `REDIS_URL`. Code dono ko khud parse karta hai:
+
+```
+DATABASE_URL=postgresql://neondb_owner:npg_xxx@ep-cool-name-123456.eu-central-1.aws.neon.tech/neondb?sslmode=require
+REDIS_URL=rediss://default:AXxx@eu1-example.upstash.io:6379
+```
+
+- `postgres://` / `postgresql://` → JDBC URL + username + password me convert hota hai (`sslmode`, extra
+  parameters waise hi pass hote hain).
+- `redis://` / `rediss://` → host, port, username, password aur **TLS** set hote hain. `default` username
+  automatically skip hota hai kyunki purane Redis use nahi samajhte.
+- Agar `REDIS_HOST`/`REDIS_PORT` bhi diye hain to URL wale values jeet jaate hain (URL baad me padha jaata hai).
+
+Neon tips:
+- **Pooled** connection string (`...-pooler...`) use karein agar aap ek se zyada backend instance chalayenge;
+  Render par single instance ke liye direct string bhi theek hai.
+- Neon par `sslmode=require` rakhein — app usi ke saath connect karti hai.
+- Neon free tier idle par suspend hota hai; pehla request ~1 s slow ho sakta hai.
+
+Upstash tips:
+- `rediss://` (TLS) copy karein, `redis://` nahi.
+- `CACHE_REDIS_ENABLED=true` aur `RATE_LIMIT_REDIS_ENABLED=true` set karein, warna in-memory fallback chalega
+  (single instance ke liye theek, multi-instance ke liye nahi).
+- Redis down ho jaye to app crash nahi hoti: cache miss maan leti hai aur rate limit fail-open rehta hai.
+
 ## 1. Blueprint (sabse fast)
 
 1. Repo GitHub par push ho chuka hai (ho gaya).
