@@ -109,6 +109,23 @@ set karein aur baad me badlein nahi (warna users ki stored provider keys decrypt
 Deploy log me `No open ports detected, continuing to scan...` dikhna normal hai jab app start hote waqt crash
 ho jaye — port bind hi nahi hota. Pehle asli exception padhein, usi ke baad port ki baat karein.
 
+## Deploy fails with "Could not create the artifact storage directory" / AccessDeniedException
+
+```
+Factory method 'storageService' threw exception ... /data/artifacts
+Caused by: java.nio.file.AccessDeniedException: /data
+```
+
+`ARTIFACT_STORAGE_DIR` aisi jagah point kar raha hai jahan container user (uid 10001) likh nahi sakta — aam
+taur par `/data`, kyunki Render par `/data` sirf **disk attach** karne par milta hai.
+
+- Disk nahi hai (free plan): variable hata dein. Default `/app/data/artifacts` hai, jo image me writable hai.
+  Files restart par mit jayengi — ye artifact feature ka expected behaviour hai.
+- Disk hai: Render → service → **Disks** me mount path `/data` rakhein, phir `ARTIFACT_STORAGE_DIR=/data/artifacts`.
+
+Naye build me app is halat me crash nahi hoti: warning log karke `/tmp/ratvic-artifacts` par chalti hai. Asli
+path `GET /api/v1/admin/provider-health` ke `storage` field me milta hai.
+
 ## A 403 whose body is not Ratvic's JSON and is not CORS
 
 Some port previews and corporate gateways reject write requests outright. `/diagnose` tells you which row
