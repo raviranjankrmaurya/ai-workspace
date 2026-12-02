@@ -16,5 +16,6 @@ public record SearchPrepared(
         String searchProviderKey,
         ChatCompletionRequest request,
         List<SourceResponse> sources,
-        List<String> relatedQuestions) {
+        List<String> relatedQuestions,
+        UUID userId) {
 }

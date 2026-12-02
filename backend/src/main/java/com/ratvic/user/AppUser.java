@@ -38,6 +38,18 @@ public class AppUser {
     @Column(nullable = false, length = 16)
     private String theme = "system";
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    @Column(name = "verification_token_hash", length = 128)
+    private String verificationTokenHash;
+
+    @Column(name = "verification_expires_at")
+    private Instant verificationExpiresAt;
+
+    @Column(name = "verification_sent_at")
+    private Instant verificationSentAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -120,6 +132,38 @@ public class AppUser {
 
     public void setTheme(String theme) {
         this.theme = theme;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public String getVerificationTokenHash() {
+        return verificationTokenHash;
+    }
+
+    public void setVerificationTokenHash(String verificationTokenHash) {
+        this.verificationTokenHash = verificationTokenHash;
+    }
+
+    public Instant getVerificationExpiresAt() {
+        return verificationExpiresAt;
+    }
+
+    public void setVerificationExpiresAt(Instant verificationExpiresAt) {
+        this.verificationExpiresAt = verificationExpiresAt;
+    }
+
+    public Instant getVerificationSentAt() {
+        return verificationSentAt;
+    }
+
+    public void setVerificationSentAt(Instant verificationSentAt) {
+        this.verificationSentAt = verificationSentAt;
     }
 
     public Instant getCreatedAt() {

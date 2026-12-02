@@ -2,6 +2,8 @@ package com.ratvic.auth;
 
 import com.ratvic.auth.dto.LoginRequest;
 import com.ratvic.auth.dto.RegisterRequest;
+import com.ratvic.auth.dto.VerificationStatusResponse;
+import com.ratvic.auth.dto.VerifyEmailRequest;
 import com.ratvic.auth.dto.TokenResponse;
 import com.ratvic.common.api.ApiResponse;
 import com.ratvic.config.SecurityProperties;
@@ -31,18 +33,23 @@ public class AuthController {
     private final AuthService authService;
     private final UserService userService;
     private final SecurityProperties securityProperties;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthController(AuthService authService,
                           UserService userService,
-                          SecurityProperties securityProperties) {
+                          SecurityProperties securityProperties,
+                          EmailVerificationService emailVerificationService) {
         this.authService = authService;
         this.userService = userService;
         this.securityProperties = securityProperties;
+        this.emailVerificationService = emailVerificationService;
     }
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<TokenResponse>> register(@Valid @RequestBody RegisterRequest request) {
         AuthService.Session session = authService.register(request);
+        // Sent after the account exists; a delivery failure never blocks sign-up.
+        emailVerificationService.send(session.user());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken()).toString())
                 .body(ApiResponse.ok(toResponse(session)));
@@ -71,6 +78,25 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, clearRefreshCookie().toString())
                 .body(ApiResponse.ok(null));
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<UserResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        return ApiResponse.ok(emailVerificationService.verify(request.token()));
+    }
+
+    @PostMapping("/resend-verification")
+    public ApiResponse<VerificationStatusResponse> resendVerification(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        EmailVerificationService.SendResult result = emailVerificationService.resend(
+                new EmailVerificationService.UUIDHolder(principal.id()));
+        String message = result.transportConfigured()
+                ? (result.delivered()
+                    ? "Verification email sent. Check your inbox."
+                    : "The email service rejected the message. Please try again shortly.")
+                : "Email delivery is not configured on this deployment. Ask the operator to set RESEND_API_KEY.";
+        return ApiResponse.ok(new VerificationStatusResponse(result.delivered(),
+                result.transportConfigured(), result.transport(), message));
     }
 
     @GetMapping("/me")

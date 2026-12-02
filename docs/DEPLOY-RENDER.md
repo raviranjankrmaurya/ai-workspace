@@ -42,7 +42,11 @@ Backend `PORT` padhta hai (Render inject karta hai) aur `DATABASE_URL` me `postg
 | `REFRESH_COOKIE_SECURE` | `true` | HTTPS par refresh cookie |
 | `ARTIFACT_STORAGE_DIR` | `/data/artifacts` | PDF/Word/PPT files (disk mount) |
 | `CORS_ALLOWED_ORIGINS` | `https://<frontend-host>` | sirf tab chahiye jab browser direct API call kare |
-| `OPENAI_API_KEY` | `sk-...` | OpenAI models enable |
+| `RESEND_API_KEY` | `re_...` (resend.com se) | email verification link bhejne ke liye |
+| `EMAIL_FROM` | `Ratvic <noreply@yourdomain.com>` | Resend me verified domain hona chahiye |
+| `APP_URL` | `https://<frontend-host>` | verification link isi base par banti hai |
+| `APP_ENCRYPTION_KEY` | `openssl rand -base64 32` | users ki apni API keys encrypt karne ke liye |
+| `OPENAI_API_KEY` | `sk-...` | OpenAI models enable (optional: user apni key Settings me daal sakta hai) |
 | `ANTHROPIC_API_KEY` / `GOOGLE_AI_API_KEY` / `DEEPSEEK_API_KEY` / `XAI_API_KEY` / `MISTRAL_API_KEY` / `GROQ_API_KEY` | optional | extra providers |
 | `SEARCH_PROVIDER` | `serper` (ya `tavily`, `brave`) | kaunsa search API |
 | `SERPER_API_KEY` / `TAVILY_API_KEY` / `BRAVE_SEARCH_API_KEY` | ek chahiye | AI Search, Discover, grounded chat |
@@ -57,6 +61,25 @@ Optional tuning: `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `RATE_LIMIT_AUTH`, `RA
 |---|---|---|
 | `BACKEND_INTERNAL_URL` | `http://<api-internal-host>:<port>` ya sirf `host:port` | `/api` proxy kahan forward kare |
 | `NEXT_PUBLIC_API_BASE_URL` | **khaali chhodein** | browser same origin use karta hai |
+
+## 3b. Email verification
+
+`RESEND_API_KEY` set hone par register karte hi verification mail jaata hai; link
+`APP_URL/verify-email?token=...` par khulta hai (24 ghante valid). Mail na bhej paane par API
+`transportConfigured: false` batati hai aur app link ko log karti hai — fake "sent" nahi bolti.
+
+Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par domain verify karke
+`EMAIL_FROM` usi domain se rakhein, warna delivery fail hoti hai.
+
+## 3c. Users ki apni API key (BYOK)
+
+Har user Settings -> **Your API keys** me apni provider key daal sakta hai. Key AES-GCM se encrypt hoke
+DB me jaati hai, sirf aakhri 4 characters wapas dikhte hain, aur us user ke requests me wahi key use hoti hai
+(server key fallback rehti hai). Isliye aapko har provider ki key server par daalna zaroori nahi — ek bhi
+provider key ke bina app chalti hai, bas model tab tak disabled dikhega jab tak user apni key na daale.
+
+`APP_ENCRYPTION_KEY` set karein, warna key JWT_SECRET se derive hoti hai — JWT_SECRET badalne par stored keys
+decrypt nahi hongi (user ko dobara save karni padegi).
 
 ## 4. Pehle deploy ke baad
 

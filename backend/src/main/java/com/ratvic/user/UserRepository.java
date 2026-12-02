@@ -10,4 +10,6 @@ public interface UserRepository extends JpaRepository<AppUser, UUID> {
     Optional<AppUser> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    java.util.Optional<AppUser> findByVerificationTokenHash(String verificationTokenHash);
 }

@@ -2,6 +2,8 @@ import { apiFetch, apiFetchPage } from "./client";
 import type {
   Artifact,
   DiscoverFeed,
+  UserKey,
+  VerificationStatus,
   SearchHit,
   ToolDescriptor,
   ToolResultDto,
@@ -34,6 +36,27 @@ export const modelsApi = {
   providers: () => apiFetch<ProviderInfo[]>("/api/v1/models/providers"),
   /** Drops the backend catalog cache so a newly added key shows up immediately. */
   refresh: () => apiFetch<ModelInfo[]>("/api/v1/models/refresh", { method: "POST" }),
+};
+
+export const keysApi = {
+  list: () => apiFetch<UserKey[]>("/api/v1/users/me/keys"),
+  save: (provider: string, apiKey: string) =>
+    apiFetch<UserKey>(`/api/v1/users/me/keys/${provider}`, {
+      method: "PUT",
+      body: JSON.stringify({ apiKey }),
+    }),
+  remove: (provider: string) =>
+    apiFetch<void>(`/api/v1/users/me/keys/${provider}`, { method: "DELETE" }),
+};
+
+export const verificationApi = {
+  verify: (token: string) =>
+    apiFetch<import("../types").User>("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  resend: () =>
+    apiFetch<VerificationStatus>("/api/v1/auth/resend-verification", { method: "POST" }),
 };
 
 export const discoverApi = {

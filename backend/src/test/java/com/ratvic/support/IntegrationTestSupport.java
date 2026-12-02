@@ -30,7 +30,7 @@ public abstract class IntegrationTestSupport {
     protected ObjectMapper objectMapper;
 
     protected void resetDatabase() {
-        for (String table : new String[]{"citations", "tool_executions", "search_results", "search_sessions",
+        for (String table : new String[]{"user_provider_keys", "citations", "tool_executions", "search_results", "search_sessions",
                 "messages", "conversations", "refresh_tokens", "model_configurations", "model_providers", "users"}) {
             jdbcTemplate.execute("delete from " + table);
         }

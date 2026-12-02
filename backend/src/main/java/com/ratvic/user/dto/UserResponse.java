@@ -12,6 +12,7 @@ public record UserResponse(
         String role,
         String defaultModelKey,
         String theme,
+        boolean emailVerified,
         Instant createdAt) {
 
     public static UserResponse from(AppUser user) {
@@ -22,6 +23,7 @@ public record UserResponse(
                 user.getRole().name(),
                 user.getDefaultModelKey(),
                 user.getTheme(),
+                user.isEmailVerified(),
                 user.getCreatedAt());
     }
 }

@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Wires the configured provider adapters. The rest of the application only talks
@@ -19,8 +20,13 @@ import java.util.Map;
 public class ProviderRegistry {
 
     private final Map<String, AiProvider> providers = new LinkedHashMap<>();
+    private final Map<String, AiProvider> overrides = new ConcurrentHashMap<>();
+    private final ProvidersProperties properties;
+    private final ObjectMapper objectMapper;
 
     public ProviderRegistry(ProvidersProperties properties, ObjectMapper objectMapper) {
+        this.properties = properties;
+        this.objectMapper = objectMapper;
         register(new OpenAiCompatibleProvider("openai", "OpenAI",
                 settings(properties.openai()), objectMapper));
         register(new AnthropicProvider(settings(properties.anthropic()), objectMapper));
@@ -56,6 +62,44 @@ public class ProviderRegistry {
                     provider.displayName() + " is not configured. Set its API key on the backend to use it.");
         }
         return provider;
+    }
+
+    /** True when the provider key is one this build ships an adapter for. */
+    public boolean supports(String providerKey) {
+        return providers.containsKey(providerKey == null ? "" : providerKey.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Returns an adapter that uses the caller's own credential (BYOK). Adapters are cached per
+     * (provider, key) pair so a user's key does not rebuild an HTTP client on every request.
+     */
+    public AiProvider resolve(String providerKey, String overrideApiKey) {
+        if (overrideApiKey == null || overrideApiKey.isBlank()) {
+            return require(providerKey);
+        }
+        String provider = providerKey.toLowerCase(Locale.ROOT);
+        String cacheKey = provider + ":" + Integer.toHexString(overrideApiKey.hashCode());
+        if (overrides.size() > 500) {
+            overrides.clear();
+        }
+        return overrides.computeIfAbsent(cacheKey, key -> build(provider, overrideApiKey));
+    }
+
+    private AiProvider build(String providerKey, String apiKey) {
+        ProviderSettings base = properties.forKey(providerKey);
+        ProviderSettings settings = new ProviderSettings(apiKey,
+                base == null ? null : base.baseUrl(),
+                base == null ? java.time.Duration.ofSeconds(60) : base.timeout());
+        return switch (providerKey) {
+            case "anthropic" -> new AnthropicProvider(settings, objectMapper);
+            case "google" -> new GeminiProvider(settings, objectMapper);
+            default -> new OpenAiCompatibleProvider(providerKey, displayNameOf(providerKey), settings, objectMapper);
+        };
+    }
+
+    private String displayNameOf(String providerKey) {
+        AiProvider existing = providers.get(providerKey);
+        return existing == null ? providerKey : existing.displayName();
     }
 
     public boolean isConfigured(String providerKey) {

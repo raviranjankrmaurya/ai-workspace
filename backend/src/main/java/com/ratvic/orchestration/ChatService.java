@@ -23,6 +23,7 @@ import com.ratvic.provider.AiProvider;
 import com.ratvic.provider.ChatCompletionRequest;
 import com.ratvic.provider.ProviderChunk;
 import com.ratvic.provider.ProviderRegistry;
+import com.ratvic.provider.ProviderResolver;
 import com.ratvic.provider.ProviderResult;
 import com.ratvic.search.SearchResult;
 import com.ratvic.search.SearchSessionService;
@@ -62,6 +63,7 @@ public class ChatService {
     private final MessageService messageService;
     private final ModelCatalogService modelCatalogService;
     private final ProviderRegistry providerRegistry;
+    private final ProviderResolver providerResolver;
     private final SearchProviderRegistry searchProviderRegistry;
     private final SearchSessionService searchSessionService;
     private final CitationService citationService;
@@ -79,6 +81,7 @@ public class ChatService {
                        MessageService messageService,
                        ModelCatalogService modelCatalogService,
                        ProviderRegistry providerRegistry,
+                       ProviderResolver providerResolver,
                        SearchProviderRegistry searchProviderRegistry,
                        SearchSessionService searchSessionService,
                        CitationService citationService,
@@ -95,6 +98,7 @@ public class ChatService {
         this.messageService = messageService;
         this.modelCatalogService = modelCatalogService;
         this.providerRegistry = providerRegistry;
+        this.providerResolver = providerResolver;
         this.searchProviderRegistry = searchProviderRegistry;
         this.searchSessionService = searchSessionService;
         this.citationService = citationService;
@@ -123,7 +127,7 @@ public class ChatService {
             throw new BadRequestException("Message content is required.");
         }
         String modelKey = resolveModelKey(userId, content, requestedModelKey);
-        ModelConfiguration model = modelCatalogService.requireModel(modelKey);
+        ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
 
         Message userMessage = messageService.append(conversation, MessageRole.USER, content.trim(), modelKey,
                 MessageStatus.COMPLETE);
@@ -140,7 +144,7 @@ public class ChatService {
 
         ChatCompletionRequest request = buildRequest(conversationId, model, grounding.sources());
         return new PreparedChat(conversationId, assistant.getId(), userMessage.getId(), null, modelKey,
-                model.getProvider().getKey(), request, grounding.sources(), grounding.sessionId(), false);
+                model.getProvider().getKey(), request, grounding.sources(), grounding.sessionId(), false, userId);
     }
 
     /** Creates a conversation and prepares its first turn (unified "ask" surface). */
@@ -160,7 +164,7 @@ public class ChatService {
             throw new BadRequestException("Message content is required.");
         }
         String modelKey = resolveModelKey(userId, content, requestedModelKey);
-        ModelConfiguration model = modelCatalogService.requireModel(modelKey);
+        ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
 
         List<SourceResponse> sources = webSearch ? ephemeralSources(userId, content) : List.of();
         String systemPrompt = sources.isEmpty()
@@ -174,7 +178,7 @@ public class ChatService {
                 Math.min(chatProperties.defaultMaxTokens(), model.getMaxOutputTokens()));
 
         return new PreparedChat(null, UUID.randomUUID(), null, null, modelKey, model.getProvider().getKey(),
-                request, sources, null, true);
+                request, sources, null, true, userId);
     }
 
     /** Retrieves sources for an incognito turn without persisting anything. */
@@ -221,7 +225,7 @@ public class ChatService {
         }
 
         String modelKey = resolveModelKey(userId, lastUserContent, requestedModelKey);
-        ModelConfiguration model = modelCatalogService.requireModel(modelKey);
+        ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
         messageService.delete(assistantMessageId);
 
         Message replacement = messageService.append(conversation, MessageRole.ASSISTANT, "", modelKey,
@@ -237,7 +241,7 @@ public class ChatService {
                 Math.min(chatProperties.defaultMaxTokens(), model.getMaxOutputTokens()));
 
         return new PreparedChat(conversation.getId(), replacement.getId(), null, assistantMessageId, modelKey,
-                model.getProvider().getKey(), request, List.of(), null, false);
+                model.getProvider().getKey(), request, List.of(), null, false, userId);
     }
 
     /** Generates a reply to an existing user message, dropping anything that followed it. */
@@ -251,7 +255,7 @@ public class ChatService {
         messageService.deleteAfter(conversation, userMessage);
 
         String modelKey = resolveModelKey(userId, userMessage.getContent(), requestedModelKey);
-        ModelConfiguration model = modelCatalogService.requireModel(modelKey);
+        ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
         Message assistant = messageService.append(conversation, MessageRole.ASSISTANT, "", modelKey,
                 MessageStatus.STREAMING);
         conversation.setModelKey(modelKey);
@@ -259,7 +263,7 @@ public class ChatService {
 
         ChatCompletionRequest request = buildRequest(conversation.getId(), model, List.of());
         return new PreparedChat(conversation.getId(), assistant.getId(), userMessageId, null, modelKey,
-                model.getProvider().getKey(), request, List.of(), null, false);
+                model.getProvider().getKey(), request, List.of(), null, false, userId);
     }
 
     private ChatCompletionRequest buildRequest(UUID conversationId, ModelConfiguration model,
@@ -328,7 +332,7 @@ public class ChatService {
     public List<MessageResponse> sendSync(UUID userId, UUID conversationId, String content, String requestedModelKey,
                                           boolean webSearch) {
         PreparedChat prepared = prepare(userId, conversationId, content, requestedModelKey, webSearch);
-        AiProvider provider = providerRegistry.require(prepared.providerKey());
+        AiProvider provider = providerResolver.forUser(prepared.userId(), prepared.providerKey());
         StringBuilder buffer = new StringBuilder();
         try {
             ProviderResult result = provider.complete(prepared.request())
@@ -381,7 +385,7 @@ public class ChatService {
 
         AiProvider provider;
         try {
-            provider = providerRegistry.require(prepared.providerKey());
+            provider = providerResolver.forUser(prepared.userId(), prepared.providerKey());
         } catch (RuntimeException ex) {
             if (!prepared.ephemeral()) {
                 messageService.fail(prepared.assistantMessageId(), "", safeMessage(ex));
@@ -487,7 +491,7 @@ public class ChatService {
             return requestedModelKey;
         }
         String userDefault = userService.requireById(userId).getDefaultModelKey();
-        List<ModelResponse> available = modelCatalogService.listModels(true);
+        List<ModelResponse> available = modelCatalogService.listModels(true, userId);
         String selected = autoModelSelector.select(content, available, userDefault);
         if (selected == null) {
             throw new com.ratvic.common.exception.ProviderNotConfiguredException(

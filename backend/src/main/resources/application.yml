@@ -47,7 +47,16 @@ spring:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  email:
+    # Resend (https://resend.com) HTTP API. Without RESEND_API_KEY the app logs the link instead of
+    # sending it, and the API reports transportConfigured=false so the UI can say so.
+    from: ${EMAIL_FROM:Ratvic <onboarding@resend.dev>}
+    resend-api-key: ${RESEND_API_KEY:}
+    resend-base-url: ${RESEND_BASE_URL:https://api.resend.com}
+    app-url: ${APP_URL:http://localhost:3000}
   security:
+    # Encrypts user-supplied provider keys. Falls back to a key derived from JWT_SECRET when empty.
+    encryption-key: ${APP_ENCRYPTION_KEY:}
     jwt-secret: ${JWT_SECRET:change-me-in-production-this-value-must-be-at-least-32-bytes-long}
     access-token-ttl: ${ACCESS_TOKEN_TTL:PT15M}
     refresh-token-ttl: ${REFRESH_TOKEN_TTL:P7D}

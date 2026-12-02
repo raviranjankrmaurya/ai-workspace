@@ -7,7 +7,6 @@ import { SearchView } from "./search-view";
 vi.mock("@/lib/hooks/use-models", () => ({
   useProviders: () => ({ data: [], isLoading: false, error: null }),
   useModels: () => ({ data: [], isLoading: false, error: null }),
-  useProviders: () => ({ data: [], isLoading: false, error: null }),
 }));
 
 vi.mock("@/lib/hooks/use-search", () => ({

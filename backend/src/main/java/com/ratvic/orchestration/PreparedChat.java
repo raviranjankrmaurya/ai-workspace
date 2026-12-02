@@ -17,7 +17,8 @@ public record PreparedChat(
         ChatCompletionRequest request,
         List<SourceResponse> sources,
         UUID searchSessionId,
-        boolean ephemeral) {
+        boolean ephemeral,
+        UUID userId) {
 
     public boolean grounded() {
         return sources != null && !sources.isEmpty();
@@ -25,6 +26,6 @@ public record PreparedChat(
 
     public PreparedChat withEphemeral(boolean value) {
         return new PreparedChat(conversationId, assistantMessageId, userMessageId, replacedMessageId, modelKey,
-                providerKey, request, sources, searchSessionId, value);
+                providerKey, request, sources, searchSessionId, value, userId);
     }
 }

@@ -8,6 +8,7 @@ import com.ratvic.model.dto.ModelResponse;
 import com.ratvic.model.dto.ProviderResponse;
 import com.ratvic.provider.AiProvider;
 import com.ratvic.provider.ProviderRegistry;
+import com.ratvic.provider.ProviderResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +31,20 @@ public class ModelCatalogService {
     private final ModelConfigurationRepository modelRepository;
     private final ModelProviderRepository providerRepository;
     private final ProviderRegistry providerRegistry;
+    private final ProviderResolver providerResolver;
     private final CacheService cacheService;
     private final CacheProperties cacheProperties;
 
     public ModelCatalogService(ModelConfigurationRepository modelRepository,
                                ModelProviderRepository providerRepository,
                                ProviderRegistry providerRegistry,
+                               ProviderResolver providerResolver,
                                CacheService cacheService,
                                CacheProperties cacheProperties) {
         this.modelRepository = modelRepository;
         this.providerRepository = providerRepository;
         this.providerRegistry = providerRegistry;
+        this.providerResolver = providerResolver;
         this.cacheService = cacheService;
         this.cacheProperties = cacheProperties;
     }
@@ -116,6 +120,27 @@ public class ModelCatalogService {
         return providers;
     }
 
+    /**
+     * Per-user view of the catalog: a model becomes available when either the deployment or the caller
+     * has a credential for its provider. The cached base list stays global, the overlay is cheap.
+     */
+    @Transactional(readOnly = true)
+    public List<ModelResponse> listModels(boolean onlyAvailable, java.util.UUID userId) {
+        List<ModelResponse> base = listModels(false);
+        if (userId == null) {
+            return onlyAvailable ? base.stream().filter(ModelResponse::available).toList() : base;
+        }
+        List<ModelResponse> overlaid = base.stream()
+                .map(model -> {
+                    boolean available = model.available() || providerResolver.isAvailable(userId, model.provider());
+                    return new ModelResponse(model.modelKey(), model.displayName(), model.provider(), model.tier(),
+                            model.contextWindow(), model.maxOutputTokens(), model.capabilities(),
+                            model.supportsStreaming(), model.supportsTools(), model.isDefault(), available);
+                })
+                .toList();
+        return onlyAvailable ? overlaid.stream().filter(ModelResponse::available).toList() : overlaid;
+    }
+
     /** Resolves a model key to its configuration, failing with a clear configuration error. */
     @Transactional(readOnly = true)
     public ModelConfiguration requireModel(String modelKey) {
@@ -131,6 +156,30 @@ public class ModelCatalogService {
             throw new ProviderNotConfiguredException(
                     "The " + config.getProvider().getDisplayName() + " provider is not configured. Set its API key "
                             + "in the backend environment to use " + config.getDisplayName() + ".");
+        }
+        return config;
+    }
+
+    /** User-aware variant: the caller's own key counts as configured. */
+    @Transactional(readOnly = true)
+    public ModelConfiguration requireModel(String modelKey, java.util.UUID userId) {
+        ModelConfiguration config = requireModelConfig(modelKey);
+        if (!providerResolver.isAvailable(userId, config.getProvider().getKey())) {
+            throw new ProviderNotConfiguredException(
+                    "The " + config.getProvider().getDisplayName() + " provider has no credentials. Add your own "
+                            + "API key in Settings -> API keys, or ask the operator to configure it.");
+        }
+        return config;
+    }
+
+    private ModelConfiguration requireModelConfig(String modelKey) {
+        if (modelKey == null || modelKey.isBlank()) {
+            throw new BadRequestException("A model must be selected.");
+        }
+        ModelConfiguration config = modelRepository.findByModelKey(modelKey)
+                .orElseThrow(() -> new BadRequestException("Unknown model: " + modelKey));
+        if (!config.isEnabled()) {
+            throw new BadRequestException("Model " + modelKey + " is disabled.");
         }
         return config;
     }

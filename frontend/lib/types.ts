@@ -6,6 +6,7 @@ export type MessageStatus = "STREAMING" | "COMPLETE" | "FAILED";
 
 export interface User {
   id: string;
+  emailVerified?: boolean;
   email: string;
   displayName: string;
   role: "USER" | "ADMIN" | "DEVELOPER";
@@ -207,3 +208,19 @@ export interface DiscoverFeed {
 }
 
 export type AskMode = "SEARCH" | "CHAT";
+
+export interface UserKey {
+  provider: string;
+  hint: string;
+  configured: boolean;
+  serverConfigured: boolean;
+  updatedAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface VerificationStatus {
+  sent: boolean;
+  transportConfigured: boolean;
+  transport: string;
+  message: string;
+}

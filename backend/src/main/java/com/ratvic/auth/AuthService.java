@@ -61,8 +61,10 @@ public class AuthService {
                 ? email.substring(0, email.indexOf('@'))
                 : request.displayName().trim();
         AppUser user = new AppUser(email, passwordEncoder.encode(request.password()), displayName, Role.USER);
-        userRepository.save(user);
-        return issueSession(user);
+        // save() merges when the id is pre-assigned, so keep the managed instance: the caller
+        // (verification email) needs populated timestamps.
+        AppUser saved = userRepository.save(user);
+        return issueSession(saved);
     }
 
     @Transactional

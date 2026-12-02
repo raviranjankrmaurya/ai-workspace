@@ -15,6 +15,7 @@ import com.ratvic.provider.ChatCompletionRequest;
 import com.ratvic.provider.ChatMessage;
 import com.ratvic.provider.ProviderChunk;
 import com.ratvic.provider.ProviderRegistry;
+import com.ratvic.provider.ProviderResolver;
 import com.ratvic.provider.ProviderResult;
 import com.ratvic.search.dto.SearchAnswerResponse;
 import com.ratvic.search.dto.SearchRequest;
@@ -64,6 +65,7 @@ public class SearchService {
     private final CitationService citationService;
     private final ModelCatalogService modelCatalogService;
     private final ProviderRegistry providerRegistry;
+    private final ProviderResolver providerResolver;
     private final AutoModelSelector autoModelSelector;
     private final UserService userService;
     private final MessageService messageService;
@@ -77,6 +79,7 @@ public class SearchService {
                          CitationService citationService,
                          ModelCatalogService modelCatalogService,
                          ProviderRegistry providerRegistry,
+                         ProviderResolver providerResolver,
                          AutoModelSelector autoModelSelector,
                          UserService userService,
                          MessageService messageService,
@@ -89,6 +92,7 @@ public class SearchService {
         this.citationService = citationService;
         this.modelCatalogService = modelCatalogService;
         this.providerRegistry = providerRegistry;
+        this.providerResolver = providerResolver;
         this.autoModelSelector = autoModelSelector;
         this.userService = userService;
         this.messageService = messageService;
@@ -121,7 +125,7 @@ public class SearchService {
 
         List<SearchResultItem> items = normalize(providerResult.items(), maxResults);
         String modelKey = resolveModelKey(userId, query, request.modelKey());
-        ModelConfiguration model = modelCatalogService.requireModel(modelKey);
+        ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
 
         SearchSessionService.Started started = searchSessionService.start(
                 userId, query, searchProvider.key(), modelKey, items, providerResult.relatedQuestions(), latency);
@@ -156,7 +160,8 @@ public class SearchService {
                 searchProvider.key(),
                 completionRequest,
                 sources,
-                providerResult.relatedQuestions() == null ? List.of() : providerResult.relatedQuestions());
+                providerResult.relatedQuestions() == null ? List.of() : providerResult.relatedQuestions(),
+                userId);
     }
 
     public SseEmitter stream(SearchPrepared prepared) {
@@ -171,7 +176,7 @@ public class SearchService {
 
     public SearchAnswerResponse searchSync(UUID userId, SearchRequest request) {
         SearchPrepared prepared = prepare(userId, request);
-        AiProvider provider = providerRegistry.require(prepared.providerKey());
+        AiProvider provider = providerResolver.forUser(prepared.userId(), prepared.providerKey());
         String answer;
         Integer inputTokens = null;
         Integer outputTokens = null;
@@ -233,7 +238,7 @@ public class SearchService {
 
         AiProvider provider;
         try {
-            provider = providerRegistry.require(prepared.providerKey());
+            provider = providerResolver.forUser(prepared.userId(), prepared.providerKey());
         } catch (RuntimeException ex) {
             messageService.fail(prepared.assistantMessageId(), "", safeMessage(ex));
             searchSessionService.markFailed(prepared.sessionId());
@@ -351,7 +356,7 @@ public class SearchService {
             return requestedModelKey;
         }
         String userDefault = userService.requireById(userId).getDefaultModelKey();
-        List<ModelResponse> available = modelCatalogService.listModels(true);
+        List<ModelResponse> available = modelCatalogService.listModels(true, userId);
         String selected = autoModelSelector.select(query, available, userDefault);
         if (selected == null) {
             throw new com.ratvic.common.exception.ProviderNotConfiguredException(

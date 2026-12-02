@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { ErrorState } from "@/components/common/error-state";
+import { ApiKeysSection } from "@/components/settings/api-keys-section";
 import { authApi, modelsApi, toolsApi, usageApi } from "@/lib/api/endpoints";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useUiStore, type Theme } from "@/lib/stores/ui-store";
@@ -104,6 +105,10 @@ export default function SettingsPage() {
               </div>
             </div>
           </section>
+
+          <Separator />
+
+          <ApiKeysSection providers={providers.data ?? []} />
 
           <Separator />
 
