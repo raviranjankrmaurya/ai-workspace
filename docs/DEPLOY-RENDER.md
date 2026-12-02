@@ -119,6 +119,16 @@ provider key ke bina app chalti hai, bas model tab tak disabled dikhega jab tak 
 `APP_ENCRYPTION_KEY` set karein, warna key JWT_SECRET se derive hoti hai — JWT_SECRET badalne par stored keys
 decrypt nahi hongi (user ko dobara save karni padegi).
 
+## 3d. Model id retire ho jaye to
+
+Provider jab koi model band kar deta hai (jaise Google ne `gemini-2.5-flash`), redeploy ki zaroorat nahi:
+
+```bash
+curl -X PATCH https://<api>/api/v1/admin/models/gemini-2.5-flash \
+  -H "Authorization: Bearer <admin-token>" -H "Content-Type: application/json" \
+  -d '{"upstreamModelKey":"gemini-3.5-flash-lite","enabled":true}'
+```
+
 ## 4. Pehle deploy ke baad
 
 1. `https://<frontend>/diagnose` kholein — sab rows `401 · application/json` aur backend `reachable`.

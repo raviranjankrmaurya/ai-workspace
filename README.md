@@ -9,8 +9,9 @@ One workspace for AI chat, grounded search, tools and documents.
   OpenAI-compatible endpoint they name (OpenRouter, Together, Fireworks, vLLM, Ollama, a self-hosted gateway)
   by giving a name, base URL and model id. Keys are encrypted with AES-GCM, only the last four characters are
   shown back, and they are used for that user's requests only.
-- **Email verification** — sign-up sends a verification link (Resend API), with a resend endpoint that is
-  rate limited and reports honestly when no mail transport is configured.
+- **Email verification** — sign-up lands on the code screen: the mail carries both a 6-digit code and a link,
+  `POST /auth/verify-email/otp` accepts the code, and resend is rate limited and reports honestly when no mail
+  transport is configured.
 - **Discover** — live headlines for eight topics, pulled from your search provider with images.
 - **Ratvic Chat / Search (detailed views)** — full transcripts, model selection, automatic routing, and the
   image / video / news verticals.

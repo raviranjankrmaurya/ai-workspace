@@ -171,7 +171,7 @@ public class ChatService {
                 ? PromptBuilder.DEFAULT_SYSTEM_PROMPT
                 : PromptBuilder.groundedSystemPrompt(sources);
         ChatCompletionRequest request = new ChatCompletionRequest(
-                model.getModelKey(),
+                model.apiModelId(),
                 systemPrompt,
                 List.of(com.ratvic.provider.ChatMessage.user(content.trim())),
                 chatProperties.defaultTemperature(),
@@ -234,7 +234,7 @@ public class ChatService {
         conversationService.touch(conversation);
 
         ChatCompletionRequest request = new ChatCompletionRequest(
-                model.getModelKey(),
+                model.apiModelId(),
                 PromptBuilder.DEFAULT_SYSTEM_PROMPT,
                 promptBuilder.fromHistory(tokenBudget.trim(withoutTarget, chatProperties.tokenBudgetOrDefault())),
                 chatProperties.defaultTemperature(),
@@ -275,7 +275,7 @@ public class ChatService {
                 ? PromptBuilder.DEFAULT_SYSTEM_PROMPT
                 : PromptBuilder.groundedSystemPrompt(sources);
         return new ChatCompletionRequest(
-                model.getModelKey(),
+                model.apiModelId(),
                 systemPrompt,
                 promptBuilder.fromHistory(history),
                 chatProperties.defaultTemperature(),

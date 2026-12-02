@@ -143,7 +143,7 @@ public class SearchService {
                 "", modelKey, com.ratvic.message.MessageStatus.STREAMING);
 
         ChatCompletionRequest completionRequest = new ChatCompletionRequest(
-                model.getModelKey(),
+                model.apiModelId(),
                 SYSTEM_PROMPT,
                 List.of(ChatMessage.user(buildPrompt(query, items))),
                 0.3,

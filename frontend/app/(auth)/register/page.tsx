@@ -62,10 +62,8 @@ export default function RegisterPage() {
         setNotice({ sent: false, message: verification.message });
         return;
       }
-      if (verification?.sent) {
-        setNotice({ sent: true, message: verification.message });
-      }
-      router.replace("/chat");
+      // OTP is part of sign-up: land on the code screen, not on the chat.
+      router.replace(`/verify-email?email=${encodeURIComponent(values.email)}&pending=1`);
     } catch (caught) {
       setError(caught);
     }

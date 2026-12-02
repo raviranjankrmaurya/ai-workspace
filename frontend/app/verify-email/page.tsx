@@ -17,7 +17,9 @@ function VerifyInner() {
   const signedInUser = useAuthStore((state) => state.user);
   const [state, setState] = useState<"working" | "done" | "error">(token ? "working" : "error");
   const [error, setError] = useState("");
-  const [email, setEmail] = useState(signedInUser?.email ?? "");
+  const emailParam = params.get("email") ?? "";
+  const pending = params.get("pending") === "1";
+  const [email, setEmail] = useState(emailParam || signedInUser?.email || "");
   const [otp, setOtp] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,12 +79,19 @@ function VerifyInner() {
           <Button variant="primary" className="mt-5" asChild>
             <Link href="/">Open Ratvic</Link>
           </Button>
+          <p className="mt-3 text-caption text-soft">
+            Account verified — ab aap poora workspace use kar sakte hain.
+          </p>
         </>
       ) : (
         <>
-          <h1 className="mt-6 text-title font-medium text-ink">Enter your code</h1>
+          <h1 className="mt-6 text-title font-medium text-ink">
+            {pending ? "Check your email" : "Enter your code"}
+          </h1>
           <p className="mt-1.5 text-small text-muted">
-            Email me 6-digit code hai. Link par click karna ho to wahi khol lein.
+            {pending
+              ? `Humne ${emailParam || "aapke email"} par 6-digit code bheja hai. Neeche daal ke account verify kar lein.`
+              : "Email me 6-digit code hai. Link par click karna ho to wahi khol lein."}
           </p>
           {error ? <p className="mt-2 text-caption text-danger">{error}</p> : null}
           <form onSubmit={submitCode} className="mt-5 space-y-3 text-left" noValidate>
@@ -125,6 +134,10 @@ function VerifyInner() {
             Code nahi mila?{" "}
             <Link href="/settings" className="text-accent hover:underline">
               Settings se dobara bhejein
+            </Link>
+            {" · "}
+            <Link href="/" className="text-accent hover:underline">
+              Abhi skip karein
             </Link>
           </p>
         </>

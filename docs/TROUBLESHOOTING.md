@@ -126,6 +126,22 @@ taur par `/data`, kyunki Render par `/data` sirf **disk attach** karne par milta
 Naye build me app is halat me crash nahi hoti: warning log karke `/tmp/ratvic-artifacts` par chalti hai. Asli
 path `GET /api/v1/admin/provider-health` ke `storage` field me milta hai.
 
+## Provider returns 404 "model is no longer available"
+
+Providers retire model ids (Gemini did it with `gemini-2.5-flash`). The catalog key is stable; the id sent to
+the provider lives in `model_configurations.upstream_model_key`, so you can retarget it without a redeploy:
+
+```bash
+# as an ADMIN user
+curl -X PATCH https://<api>/api/v1/admin/models/gemini-2.5-flash \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"upstreamModelKey":"gemini-3.5-flash-lite","displayName":"Gemini 3.5 Flash Lite"}'
+```
+
+`GET /api/v1/admin/models` lists every catalog entry with its current upstream id. Migration V7 already points
+the seeded Gemini models at current ids and disables the retired ones; a user can always bypass the catalog by
+adding their own OpenAI-compatible endpoint in Settings.
+
 ## Verification code nahi aa raha / "That code is not valid"
 
 1. **Address deliverable hona chahiye.** `abc@123.com` jaisa domain mail accept nahi karta — Gmail/Outlook jaisa
