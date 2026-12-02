@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# builds
+.next/
+out/
+build/
+target/
+dist/
+
+# environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# logs & coverage
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# test & tooling caches
+.h2/
+test-results/
+playwright-report/
+
+# typescript incremental build info
+*.tsbuildinfo

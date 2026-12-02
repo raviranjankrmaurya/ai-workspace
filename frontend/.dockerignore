@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+coverage
+*.log
+.env*
+!.env.example
+# tests and tooling are not needed inside the image
+**/*.test.ts
+**/*.test.tsx
+test
+vitest.config.ts
+vitest.setup.ts
+tsconfig.tsbuildinfo
+README.md

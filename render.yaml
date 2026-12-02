@@ -1,0 +1,104 @@
+# Render Blueprint — Ratvic
+#
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo -> Apply.
+# Values marked sync:false are the secrets you paste in the dashboard afterwards (never stored in git).
+databases:
+  - name: ratvic-db
+    databaseName: ratvic
+    user: ratvic
+    plan: free
+    region: singapore
+
+services:
+  # --- Redis (Render Key Value): shared cache + rate limiting --------------------------------
+  - type: redis
+    name: ratvic-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  # --- Backend: Spring Boot API --------------------------------------------------------------
+  - type: web
+    name: ratvic-api
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: starter
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    disk:
+      name: ratvic-artifacts
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ratvic-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CACHE_REDIS_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_REDIS_ENABLED
+        value: "true"
+      - key: REDIS_HOST
+        fromService:
+          type: redis
+          name: ratvic-cache
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: redis
+          name: ratvic-cache
+          property: port
+      - key: REDIS_HEALTH_ENABLED
+        value: "false"
+      - key: REFRESH_COOKIE_SECURE
+        value: "true"
+      - key: ARTIFACT_STORAGE_DIR
+        value: /data/artifacts
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GOOGLE_AI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SEARCH_PROVIDER
+        value: serper
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO
+
+  # --- Frontend: Next.js (proxies /api to the API service) -----------------------------------
+  - type: web
+    name: ratvic-web
+    runtime: docker
+    dockerContext: ./frontend
+    dockerfilePath: ./frontend/Dockerfile
+    plan: starter
+    region: singapore
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: BACKEND_INTERNAL_URL
+        fromService:
+          type: web
+          name: ratvic-api
+          property: hostport

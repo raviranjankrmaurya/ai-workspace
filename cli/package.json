@@ -1,0 +1,18 @@
+{
+  "name": "ratvic",
+  "version": "1.0.0",
+  "description": "Ratvic terminal client: streaming chat, grounded search, tools and document export.",
+  "type": "module",
+  "bin": {
+    "ratvic": "./bin/ratvic.mjs"
+  },
+  "files": ["bin", "src", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node ./bin/ratvic.mjs",
+    "test": "node --test test/"
+  },
+  "license": "MIT"
+}

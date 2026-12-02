@@ -1,0 +1,54 @@
+# MockMvc's default response printer races with streaming SSE responses (it reads the header map
+# while the emitter thread is still writing). Tests assert on the body explicitly, so turn it off.
+spring:
+  test:
+    mockmvc:
+      print: none
+  datasource:
+    url: jdbc:h2:mem:ratvic;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ''
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+app:
+  security:
+    jwt-secret: test-secret-value-that-is-definitely-long-enough-1234567890
+    access-token-ttl: PT15M
+    refresh-token-ttl: P7D
+  rate-limit:
+    enabled: true
+    redis-enabled: false
+    auth-requests-per-minute: 1000
+    chat-requests-per-minute: 1000
+    search-requests-per-minute: 1000
+  providers:
+    openai:
+      api-key: ''
+    anthropic:
+      api-key: ''
+    google:
+      api-key: ''
+  searchproviders:
+    tavily:
+      api-key: ''
+    brave:
+      api-key: ''
+    serper:
+      api-key: ''
+
+logging:
+  level:
+    root: WARN
+    com.ratvic: INFO
