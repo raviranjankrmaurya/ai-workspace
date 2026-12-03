@@ -152,14 +152,22 @@ record ke **Name** field me subdomain judna chahiye:
 2. Jo 3 records Resend de, unhe **GoDaddy -> ratvic.in -> DNS** me is tarah daalein (GoDaddy me naam root
    domain ke **saamne** ka hissa hota hai):
 
+   Resend ka current setup **CNAME** wala hai (purane accounts me MX + TXT dikh sakta hai):
+
    | Type | GoDaddy Name | Value |
    |---|---|---|
-   | MX | `send.ai` | `feedback-smtp.<region>.amazonses.com` (priority 10) |
-   | TXT | `send.ai` | `v=spf1 include:amazonses.com ~all` |
-   | TXT | `resend._domainkey.ai` | DKIM public key (`p=MIGf...`) |
+   | TXT | `resend._domainkey.ai` | DKIM public key (`p=MIGfMA...QIDAQAB`) |
+   | CNAME | `rsend.ai` | `rsend-ap...mta.net` |
+   | CNAME | `send.ai` | `send.for...mta.net` |
+   | TXT (recommended) | `_dmarc.ai` | `v=DMARC1; p=none;` |
 
-   Yani `send.ai.ratvic.in` ke liye Name = `send.ai`, aur `resend._domainkey.ai.ratvic.in` ke liye
-   Name = `resend._domainkey.ai`. GoDaddy me `ratvic.in` dobara likhne ki zaroorat nahi.
+   Yani `send.ai.ratvic.in` ke liye Name = `send.ai`, `resend._domainkey.ai.ratvic.in` ke liye
+   Name = `resend._domainkey.ai`, aur `_dmarc.ai.ratvic.in` ke liye Name = `_dmarc.ai`.
+   GoDaddy me `ratvic.in` dobara likhne ki zaroorat nahi.
+
+   DKIM value 300+ characters ki hoti hai — GoDaddy usse khud tod deta hai, bas poora paste karein (spaces
+   ya quotes add na karein). Root par pehle se `_dmarc` record hai (GoDaddy ka default); subdomain ka
+   `_dmarc.ai` usse alag hai, dono saath reh sakte hain.
 3. Resend me **Verify** -> status **Verified**.
 4. Render -> `ratvic-api` -> Environment:
 
