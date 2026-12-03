@@ -13,6 +13,34 @@ import { cn, formatRelativeTime, truncate } from "@/lib/utils";
 
 const TOPICS = ["top", "technology", "ai", "business", "science", "sports", "india", "world"];
 
+/** Story thumbnail with a gradient fallback, so a blocked or dead image never shows a broken icon. */
+function StoryImage({ src, title }: { src: string | null; title: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-surface-muted to-canvas">
+        <span className="text-[22px] font-medium uppercase tracking-[0.18em] text-soft">
+          {title.slice(0, 2)}
+        </span>
+        <span className="px-4 text-center text-[10px] uppercase tracking-[0.16em] text-soft/80">
+          image unavailable
+        </span>
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+    />
+  );
+}
+
 export default function DiscoverPage() {
   const [topic, setTopic] = useState("top");
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -54,9 +82,9 @@ export default function DiscoverPage() {
           </div>
 
           {isLoading ? (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} className="h-52 w-full" />
+                <Skeleton key={index} className="h-52 w-full skeleton-shimmer" />
               ))}
             </div>
           ) : error ? (
@@ -71,26 +99,13 @@ export default function DiscoverPage() {
               </p>
             </div>
           ) : (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {(data?.items ?? []).map((item) => (
                 <article
                   key={item.url}
-                  className="group flex flex-col overflow-hidden rounded-card border border-hairline bg-surface transition-colors hover:border-soft/50"
+                  className="card-lift group flex flex-col overflow-hidden rounded-card border border-hairline bg-surface"
                 >
-                  {item.thumbnailUrl || item.mediaUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={(item.thumbnailUrl ?? item.mediaUrl) as string}
-                      alt=""
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-36 w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-36 w-full items-center justify-center bg-surface-muted">
-                      <Compass className="size-5 text-soft" />
-                    </div>
-                  )}
+                  <StoryImage src={item.thumbnailUrl ?? item.mediaUrl} title={item.title} />
                   <div className="flex flex-1 flex-col p-3.5">
                     <a
                       href={item.url}

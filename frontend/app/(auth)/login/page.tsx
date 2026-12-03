@@ -37,7 +37,7 @@ export default function LoginPage() {
     try {
       const session = await authApi.login(values);
       setSession(session);
-      router.replace("/chat");
+      router.replace("/");
     } catch (caught) {
       setError(caught);
     }

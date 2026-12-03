@@ -113,6 +113,29 @@ export function Sidebar() {
         </Button>
       </div>
 
+      <div className="px-3 pb-1">
+        <button
+          type="button"
+          onClick={() => setIncognito(!incognito)}
+          aria-pressed={incognito}
+          className={cn(
+            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-small transition-all duration-200",
+            incognito
+              ? "border-accent/35 bg-accent/[0.06] text-ink"
+              : "border-transparent text-muted hover:bg-surface-muted hover:text-ink",
+          )}
+        >
+          <EyeOff className={cn("size-4 transition-colors", incognito ? "text-accent" : "text-soft")} strokeWidth={1.7} />
+          <span className="flex-1 text-left">Incognito</span>
+          {incognito ? (
+            <span className="text-caption text-accent">on</span>
+          ) : (
+            <span className="text-caption text-soft">off</span>
+          )}
+          <Switch checked={incognito} aria-label="Toggle incognito" tabIndex={-1} />
+        </button>
+      </div>
+
       <nav className="space-y-0.5 px-2">
         {NAV.map((item) => {
           const active = pathname === item.href;
@@ -186,15 +209,6 @@ export function Sidebar() {
       </div>
 
       <div className="border-t border-hairline p-2">
-        <button
-          type="button"
-          onClick={() => setIncognito(!incognito)}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-small text-muted transition-colors hover:bg-surface-muted hover:text-ink"
-        >
-          <EyeOff className="size-4" strokeWidth={1.7} />
-          <span className="flex-1 text-left">Incognito</span>
-          <Switch checked={incognito} aria-label="Toggle incognito" tabIndex={-1} />
-        </button>
         <button
           type="button"
           onClick={() => setTheme(nextTheme)}
