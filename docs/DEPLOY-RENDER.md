@@ -99,6 +99,43 @@ Optional tuning: `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `RATE_LIMIT_AUTH`, `RA
 Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par domain verify karke
 `EMAIL_FROM` usi domain se rakhein, warna delivery fail hoti hai.
 
+### Sending domain: kaun sa use kar sakte hain
+
+| Domain | Chalega? | Kyun |
+|---|---|---|
+| `*.vercel.app` (aapka app URL) | **Nahi** | Vercel ka domain hai, DNS records aap nahi badal sakte — Resend verify nahi kar payega |
+| `*.onrender.com` | **Nahi** | Wahi wajah, Render ka domain hai |
+| `ai.ratvic.com` (aapne add kiya) | Haan, **jab aapka ho** | Domain kharidne ke baad registrar/Cloudflare me SPF/DKIM laga kar verify karein |
+| Apna koi bhi domain | Haan | Cloudflare free DNS, 10-30 min me verify |
+| Gmail address (SMTP) | Haan, aaj hi | Domain ki zaroorat nahi, App Password se `smtp.gmail.com` |
+| Resend test sender (`onboarding@resend.dev`) | Sirf apne email par | Account owner ke address ke alawa kisi ko deliver nahi hota |
+
+Domain kharidna ho to: `.com` ~₹800/saal, `.in` ~₹500/saal. DNS ke liye Cloudflare free hai.
+
+### Turant chalu karne ka rasta: SMTP (bina domain verify kiye)
+
+Transport order: **SMTP -> Resend -> log**. SMTP set karte hi Resend skip ho jaata hai.
+
+| Variable | Gmail example |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USERNAME` | `you@gmail.com` |
+| `SMTP_PASSWORD` | 16-char App Password (2FA on karke generate karein) |
+| `SMTP_STARTTLS` | `true` |
+| `EMAIL_FROM` | `Ratvic <you@gmail.com>` (username se match kare) |
+
+### Email config check
+
+`GET /api/v1/admin/provider-health` (ADMIN) ka `email` field:
+
+```json
+{ "transport": "resend", "configured": true, "from": "Ratvic <onboarding@resend.dev>", "testSender": true }
+```
+
+`testSender: true` matlab abhi Resend ke test sender par hain — sirf apne account email par mail jayega.
+Startup log me bhi is baare me `WARN` aata hai.
+
 **Mail nahi aa raha? Teen sabse common wajah:**
 
 1. **Email address hi deliverable nahi hai** — `abc@123.com`, `test@test`, `ravi@localhost` jaise addresses par
