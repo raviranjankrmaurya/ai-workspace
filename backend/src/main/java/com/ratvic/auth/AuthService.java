@@ -61,6 +61,7 @@ public class AuthService {
                 ? email.substring(0, email.indexOf('@'))
                 : request.displayName().trim();
         AppUser user = new AppUser(email, passwordEncoder.encode(request.password()), displayName, Role.USER);
+        user.setUsername(assignUsername(request.username(), email));
         // save() merges when the id is pre-assigned, so keep the managed instance: the caller
         // (verification email) needs populated timestamps.
         AppUser saved = userRepository.save(user);
@@ -113,6 +114,24 @@ public class AuthService {
     @Transactional
     public Session sessionFor(AppUser user) {
         return issueSession(user);
+    }
+
+    /** Honours the requested handle, otherwise derives one from the email and makes it unique. */
+    private String assignUsername(String requested, String email) {
+        if (requested != null && !requested.isBlank()) {
+            String candidate = com.ratvic.user.UsernamePolicy.normalise(requested);
+            if (userRepository.existsByUsernameIgnoreCase(candidate)) {
+                throw new ConflictException("That username is already taken.");
+            }
+            return candidate;
+        }
+        for (int attempt = 0; attempt < 50; attempt++) {
+            String candidate = com.ratvic.user.UsernamePolicy.suggest(email, attempt);
+            if (!userRepository.existsByUsernameIgnoreCase(candidate)) {
+                return candidate;
+            }
+        }
+        return com.ratvic.user.UsernamePolicy.suggest(email, (int) (System.nanoTime() % 10_000));
     }
 
     private Session issueSession(AppUser user) {

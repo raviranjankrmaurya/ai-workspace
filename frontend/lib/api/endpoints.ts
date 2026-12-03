@@ -31,7 +31,15 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ idToken }),
     }),
-  updateProfile: (payload: { displayName?: string; defaultModelKey?: string; theme?: string }) =>
+  updateProfile: (payload: {
+    displayName?: string;
+    defaultModelKey?: string;
+    theme?: string;
+    username?: string;
+    profession?: string;
+    about?: string;
+    instructions?: string;
+  }) =>
     apiFetch<User>("/api/v1/users/me", { method: "PATCH", body: JSON.stringify(payload) }),
 };
 

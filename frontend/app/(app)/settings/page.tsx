@@ -31,6 +31,10 @@ export default function SettingsPage() {
   const setTheme = useUiStore((state) => state.setTheme);
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [profession, setProfession] = useState(user?.profession ?? "");
+  const [about, setAbout] = useState(user?.about ?? "");
+  const [instructions, setInstructions] = useState(user?.instructions ?? "");
   const [defaultModelKey, setDefaultModelKey] = useState(user?.defaultModelKey ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -39,7 +43,11 @@ export default function SettingsPage() {
   useEffect(() => {
     setDisplayName(user?.displayName ?? "");
     setDefaultModelKey(user?.defaultModelKey ?? "");
-  }, [user?.displayName, user?.defaultModelKey]);
+    setUsername(user?.username ?? "");
+    setProfession(user?.profession ?? "");
+    setAbout(user?.about ?? "");
+    setInstructions(user?.instructions ?? "");
+  }, [user?.displayName, user?.defaultModelKey, user?.username, user?.profession, user?.about, user?.instructions]);
 
   const models = useQuery({ queryKey: ["models"], queryFn: modelsApi.list });
   const providers = useQuery({ queryKey: ["providers"], queryFn: modelsApi.providers });
@@ -54,6 +62,10 @@ export default function SettingsPage() {
         displayName: displayName.trim(),
         defaultModelKey,
         theme,
+        username: username.trim(),
+        profession: profession.trim(),
+        about: about.trim(),
+        instructions: instructions.trim(),
       });
       setUser(updated);
       setSaved(true);
@@ -71,6 +83,56 @@ export default function SettingsPage() {
       <PageHeader title="Settings" subtitle="Profile, model routing and workspace configuration" />
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl space-y-8 px-4 py-8 md:px-6">
+          <section id="memory" className="space-y-4">
+            <div>
+              <h2 className="text-title font-medium text-ink">What Ratvic knows about you</h2>
+              <p className="mt-1 text-small text-muted">
+                Sent to the model with every request so answers fit you. You can change or clear it any time.
+              </p>
+            </div>
+            <div className="hairline-card space-y-4 p-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="profession">Profession</Label>
+                <Input
+                  id="profession"
+                  value={profession}
+                  onChange={(event) => setProfession(event.target.value)}
+                  placeholder="Backend engineer, B.Tech student, product designer…"
+                  className="max-w-md"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="about">About you</Label>
+                <textarea
+                  id="about"
+                  value={about}
+                  onChange={(event) => setAbout(event.target.value)}
+                  rows={3}
+                  placeholder="Java + Spring Boot, preparing for interviews, based in Patna."
+                  className="w-full resize-y rounded-lg border border-hairline bg-surface px-3 py-2 text-small text-ink outline-none focus:border-accent/50"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="instructions">Standing instructions</Label>
+                <textarea
+                  id="instructions"
+                  value={instructions}
+                  onChange={(event) => setInstructions(event.target.value)}
+                  rows={3}
+                  placeholder="Answer in Hinglish, keep code examples short, always show the file path."
+                  className="w-full resize-y rounded-lg border border-hairline bg-surface px-3 py-2 text-small text-ink outline-none focus:border-accent/50"
+                />
+                <p className="text-caption text-soft">
+                  These apply to every new answer, in search and chat mode both.
+                </p>
+              </div>
+              <Button variant="primary" onClick={() => void save()} disabled={saving}>
+                {saving ? <Loader2 className="size-4 animate-spin" /> : null}
+                Save memory
+              </Button>
+            </div>
+          </section>
+
           <section id="account" className="space-y-4">
             <div>
               <h2 className="text-title font-medium text-ink">Account</h2>
@@ -86,6 +148,23 @@ export default function SettingsPage() {
                   onChange={(event) => setDisplayName(event.target.value)}
                   className="max-w-sm"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="username">Username</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-small text-soft">@</span>
+                  <Input
+                    id="username"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    placeholder="raviranjan"
+                    className="max-w-sm"
+                  />
+                </div>
+                <p className="text-caption text-soft">
+                  Unique handle, 3-30 characters (lowercase letters, digits, underscore). People will reach you
+                  as @{username || "yourname"}.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>

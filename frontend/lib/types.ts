@@ -9,6 +9,10 @@ export interface User {
   emailVerified?: boolean;
   email: string;
   displayName: string;
+  username?: string | null;
+  profession?: string | null;
+  about?: string | null;
+  instructions?: string | null;
   role: "USER" | "ADMIN" | "DEVELOPER";
   defaultModelKey: string | null;
   theme: string;

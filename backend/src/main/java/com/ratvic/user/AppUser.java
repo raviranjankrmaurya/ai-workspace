@@ -25,6 +25,18 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 200)
     private String passwordHash;
 
+    @Column(length = 32)
+    private String username;
+
+    @Column(length = 120)
+    private String profession;
+
+    @Column(columnDefinition = "text")
+    private String about;
+
+    @Column(columnDefinition = "text")
+    private String instructions;
+
     @Column(name = "display_name", nullable = false, length = 120)
     private String displayName;
 
@@ -103,6 +115,38 @@ public class AppUser {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getProfession() {
+        return profession;
+    }
+
+    public void setProfession(String profession) {
+        this.profession = profession;
+    }
+
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+
+    public String getInstructions() {
+        return instructions;
+    }
+
+    public void setInstructions(String instructions) {
+        this.instructions = instructions;
     }
 
     public String getDisplayName() {

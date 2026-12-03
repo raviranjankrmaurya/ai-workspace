@@ -74,6 +74,7 @@ public class ChatService {
     private final ChatProperties chatProperties;
     private final SearchProperties searchProperties;
     private final UserService userService;
+    private final MemoryService memoryService;
     private final ObjectMapper objectMapper;
     private final Executor streamingExecutor;
 
@@ -92,6 +93,7 @@ public class ChatService {
                        ChatProperties chatProperties,
                        SearchProperties searchProperties,
                        UserService userService,
+                       MemoryService memoryService,
                        ObjectMapper objectMapper,
                        @Qualifier("streamingExecutor") Executor streamingExecutor) {
         this.conversationService = conversationService;
@@ -109,6 +111,7 @@ public class ChatService {
         this.chatProperties = chatProperties;
         this.searchProperties = searchProperties;
         this.userService = userService;
+        this.memoryService = memoryService;
         this.objectMapper = objectMapper;
         this.streamingExecutor = streamingExecutor;
     }
@@ -142,7 +145,7 @@ public class ChatService {
         Message assistant = messageService.append(conversation, MessageRole.ASSISTANT, "", modelKey,
                 MessageStatus.STREAMING);
 
-        ChatCompletionRequest request = buildRequest(conversationId, model, grounding.sources());
+        ChatCompletionRequest request = buildRequest(userId, conversationId, model, grounding.sources());
         return new PreparedChat(conversationId, assistant.getId(), userMessage.getId(), null, modelKey,
                 model.getProvider().getKey(), request, grounding.sources(), grounding.sessionId(), false, userId);
     }
@@ -167,9 +170,9 @@ public class ChatService {
         ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
 
         List<SourceResponse> sources = webSearch ? ephemeralSources(userId, content) : List.of();
-        String systemPrompt = sources.isEmpty()
+        String systemPrompt = withMemory(userId, sources.isEmpty()
                 ? PromptBuilder.DEFAULT_SYSTEM_PROMPT
-                : PromptBuilder.groundedSystemPrompt(sources);
+                : PromptBuilder.groundedSystemPrompt(sources));
         ChatCompletionRequest request = new ChatCompletionRequest(
                 model.getModelKey(),
                 systemPrompt,
@@ -179,6 +182,12 @@ public class ChatService {
 
         return new PreparedChat(null, UUID.randomUUID(), null, null, modelKey, model.getProvider().getKey(),
                 request, sources, null, true, userId);
+    }
+
+    /** Adds the user's own profile memory (profession, about, instructions) to a system prompt. */
+    private String withMemory(UUID userId, String systemPrompt) {
+        String memory = memoryService.suffix(userId);
+        return memory.isBlank() ? systemPrompt : systemPrompt + memory;
     }
 
     /** Retrieves sources for an incognito turn without persisting anything. */
@@ -235,7 +244,7 @@ public class ChatService {
 
         ChatCompletionRequest request = new ChatCompletionRequest(
                 model.getModelKey(),
-                PromptBuilder.DEFAULT_SYSTEM_PROMPT,
+                withMemory(userId, PromptBuilder.DEFAULT_SYSTEM_PROMPT),
                 promptBuilder.fromHistory(tokenBudget.trim(withoutTarget, chatProperties.tokenBudgetOrDefault())),
                 chatProperties.defaultTemperature(),
                 Math.min(chatProperties.defaultMaxTokens(), model.getMaxOutputTokens()));
@@ -261,19 +270,19 @@ public class ChatService {
         conversation.setModelKey(modelKey);
         conversationService.touch(conversation);
 
-        ChatCompletionRequest request = buildRequest(conversation.getId(), model, List.of());
+        ChatCompletionRequest request = buildRequest(userId, conversation.getId(), model, List.of());
         return new PreparedChat(conversation.getId(), assistant.getId(), userMessageId, null, modelKey,
                 model.getProvider().getKey(), request, List.of(), null, false, userId);
     }
 
-    private ChatCompletionRequest buildRequest(UUID conversationId, ModelConfiguration model,
+    private ChatCompletionRequest buildRequest(UUID userId, UUID conversationId, ModelConfiguration model,
                                                List<SourceResponse> sources) {
         List<Message> history = tokenBudget.trim(
                 messageService.recent(conversationId, chatProperties.historyMessageLimit()),
                 chatProperties.tokenBudgetOrDefault());
-        String systemPrompt = sources.isEmpty()
+        String systemPrompt = withMemory(userId, sources.isEmpty()
                 ? PromptBuilder.DEFAULT_SYSTEM_PROMPT
-                : PromptBuilder.groundedSystemPrompt(sources);
+                : PromptBuilder.groundedSystemPrompt(sources));
         return new ChatCompletionRequest(
                 model.getModelKey(),
                 systemPrompt,
