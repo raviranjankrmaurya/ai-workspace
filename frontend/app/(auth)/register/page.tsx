@@ -62,8 +62,10 @@ export default function RegisterPage() {
         setNotice({ sent: false, message: verification.message });
         return;
       }
-      // OTP is part of sign-up: land on the code screen, not on the chat.
-      router.replace(`/verify-email?email=${encodeURIComponent(values.email)}&pending=1`);
+      if (verification?.sent) {
+        setNotice({ sent: true, message: verification.message });
+      }
+      router.replace("/chat");
     } catch (caught) {
       setError(caught);
     }
@@ -94,9 +96,7 @@ export default function RegisterPage() {
           >
             <p className={notice.sent ? "text-ink" : "text-danger"}>{notice.message}</p>
             <p className="mt-1">
-              {notice.sent
-                ? "Code email me 6 digit ka aata hai; app khulne par upar \"Enter code\" se verify kar lein."
-                : "Operator fix: Resend me domain verify karke EMAIL_FROM set karein, ya SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD (Gmail app password) de dein."}
+              Code email me 6 digit ka aata hai; app khulne par upar &quot;Enter code&quot; se verify kar lein.
             </p>
             <button
               type="button"

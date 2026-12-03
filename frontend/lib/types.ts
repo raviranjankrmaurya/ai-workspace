@@ -228,5 +228,4 @@ export interface VerificationStatus {
   transportConfigured: boolean;
   transport: string;
   message: string;
-  detail?: string | null;
 }

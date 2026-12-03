@@ -25,17 +25,23 @@ public class AdminController {
     private final SearchProviderRegistry searchProviderRegistry;
     private final CacheService cacheService;
     private final StorageService storageService;
+    private final com.ratvic.auth.email.EmailSender emailSender;
+    private final com.ratvic.config.EmailProperties emailProperties;
     private final ToolRegistry toolRegistry;
 
     public AdminController(ModelCatalogService modelCatalogService,
                            SearchProviderRegistry searchProviderRegistry,
                            CacheService cacheService,
                            StorageService storageService,
+                           com.ratvic.auth.email.EmailSender emailSender,
+                           com.ratvic.config.EmailProperties emailProperties,
                            ToolRegistry toolRegistry) {
         this.modelCatalogService = modelCatalogService;
         this.searchProviderRegistry = searchProviderRegistry;
         this.cacheService = cacheService;
         this.storageService = storageService;
+        this.emailSender = emailSender;
+        this.emailProperties = emailProperties;
         this.toolRegistry = toolRegistry;
     }
 
@@ -58,6 +64,11 @@ public class AdminController {
         body.put("availableModels", models.stream().filter(ModelResponse::available).count());
         body.put("cache", Map.of("shared", cacheService.isShared(), "backend", cacheService.describe()));
         body.put("storage", storageService.describe());
+        body.put("email", Map.of(
+                "transport", emailSender.describe(),
+                "configured", emailSender.isConfigured(),
+                "from", emailProperties.fromOrDefault(),
+                "testSender", emailProperties.fromOrDefault().toLowerCase().contains("resend.dev")));
         body.put("tools", toolRegistry.catalog().stream().map(t -> t.name()).toList());
         return ApiResponse.ok(body);
     }

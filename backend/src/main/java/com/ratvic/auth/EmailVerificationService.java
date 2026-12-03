@@ -42,7 +42,7 @@ public class EmailVerificationService {
         this.cacheService = cacheService;
     }
 
-    public record SendResult(boolean delivered, boolean transportConfigured, String transport, String detail) {
+    public record SendResult(boolean delivered, boolean transportConfigured, String transport) {
     }
 
     /** Issues a token and emails the verification link. Never throws for delivery problems. */
@@ -82,16 +82,13 @@ public class EmailVerificationService {
                 + "Or open this link: " + link + "\n(valid for 24 hours)";
 
         boolean delivered = false;
-        String detail = null;
         try {
             emailSender.send(managed.getEmail(), "Confirm your Ratvic email", html, text);
             delivered = emailSender.isConfigured();
         } catch (RuntimeException ex) {
-            // Keep the transport's own words: "domain is not verified" is actionable, "failed" is not.
-            detail = ex.getMessage();
-            log.warn("Verification email delivery failed for {}: {}", managed.getEmail(), detail);
+            log.warn("Verification email delivery failed for {}: {}", managed.getEmail(), ex.getMessage());
         }
-        return new SendResult(delivered, emailSender.isConfigured(), emailSender.describe(), detail);
+        return new SendResult(delivered, emailSender.isConfigured(), emailSender.describe());
     }
 
     /** Re-sends the link, at most once a minute per user. */

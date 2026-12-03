@@ -65,13 +65,6 @@ app:
     resend-api-key: ${RESEND_API_KEY:}
     resend-base-url: ${RESEND_BASE_URL:https://api.resend.com}
     app-url: ${APP_URL:http://localhost:3000}
-    # Optional SMTP transport; when set it is preferred over Resend (works without a verified domain).
-    smtp:
-      host: ${SMTP_HOST:}
-      port: ${SMTP_PORT:587}
-      username: ${SMTP_USERNAME:}
-      password: ${SMTP_PASSWORD:}
-      start-tls: ${SMTP_STARTTLS:true}
   security:
     # Encrypts user-supplied provider keys. Falls back to a key derived from JWT_SECRET when empty.
     encryption-key: ${APP_ENCRYPTION_KEY:}

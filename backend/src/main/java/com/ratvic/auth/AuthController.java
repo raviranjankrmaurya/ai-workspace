@@ -52,7 +52,7 @@ public class AuthController {
         // Sent after the account exists; a delivery failure never blocks sign-up.
         EmailVerificationService.SendResult sent = emailVerificationService.send(session.user());
         VerificationStatusResponse verification = new VerificationStatusResponse(sent.delivered(),
-                sent.transportConfigured(), sent.transport(), verificationMessage(sent), sent.detail());
+                sent.transportConfigured(), sent.transport(), verificationMessage(sent));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken()).toString())
                 .body(ApiResponse.ok(new TokenResponse(session.accessToken(), "Bearer",
@@ -66,8 +66,7 @@ public class AuthController {
         }
         return result.delivered()
                 ? "Verification code sent. Check the inbox (and spam) for that address."
-                : "The email service rejected the message"
-                        + (result.detail() == null || result.detail().isBlank() ? "." : ": " + result.detail());
+                : "The email service rejected the message. Check EMAIL_FROM is a verified domain in Resend.";
     }
 
     @PostMapping("/login")
@@ -113,11 +112,10 @@ public class AuthController {
         String message = result.transportConfigured()
                 ? (result.delivered()
                     ? "Verification email sent. Check your inbox."
-                    : "The email service rejected the message"
-                            + (result.detail() == null ? "." : ": " + result.detail()))
-                : "Email delivery is not configured on this deployment. Ask the operator to set RESEND_API_KEY or SMTP_HOST.";
+                    : "The email service rejected the message. Please try again shortly.")
+                : "Email delivery is not configured on this deployment. Ask the operator to set RESEND_API_KEY.";
         return ApiResponse.ok(new VerificationStatusResponse(result.delivered(),
-                result.transportConfigured(), result.transport(), message, result.detail()));
+                result.transportConfigured(), result.transport(), message));
     }
 
     @GetMapping("/me")
