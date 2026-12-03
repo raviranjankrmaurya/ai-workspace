@@ -11,7 +11,9 @@ public record ConversationSummary(
         String title,
         String modelKey,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        boolean pinned,
+        boolean archived) {
 
     public static ConversationSummary from(Conversation conversation) {
         return new ConversationSummary(
@@ -20,6 +22,8 @@ public record ConversationSummary(
                 conversation.getTitle(),
                 conversation.getModelKey(),
                 conversation.getCreatedAt(),
-                conversation.getUpdatedAt());
+                conversation.getUpdatedAt(),
+                conversation.isPinned(),
+                conversation.isArchived());
     }
 }

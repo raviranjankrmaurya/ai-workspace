@@ -41,9 +41,9 @@ class ConversationRepositoryTest {
                 "Spring Boot updates", null));
         conversationRepository.save(new Conversation(other.getId(), ConversationType.AI_CHAT, "Someone else", null));
 
-        Page<Conversation> chats = conversationRepository.findByUserIdAndTypeOrderByUpdatedAtDesc(
+        Page<Conversation> chats = conversationRepository.findActive(
                 owner.getId(), ConversationType.AI_CHAT, PageRequest.of(0, 10));
-        Page<Conversation> searches = conversationRepository.findByUserIdAndTypeOrderByUpdatedAtDesc(
+        Page<Conversation> searches = conversationRepository.findActive(
                 owner.getId(), ConversationType.AI_SEARCH, PageRequest.of(0, 10));
 
         assertThat(chats.getContent()).extracting(Conversation::getTitle).containsExactly("Learn Rust");

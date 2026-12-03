@@ -42,8 +42,9 @@ class ConversationOwnershipIntegrationTest extends IntegrationTestSupport {
         UUID userId = UUID.fromString(jdbcTemplate.queryForObject(
                 "select id from users where email = ?", String.class, "histories@example.com"));
         jdbcTemplate.update("""
-                insert into conversations (id, user_id, conversation_type, title, model_key, created_at, updated_at)
-                values (?,?,?,?,?,current_timestamp,current_timestamp)
+                insert into conversations (id, user_id, conversation_type, title, model_key, pinned, archived,
+                                           created_at, updated_at)
+                values (?,?,?,?,?,false,false,current_timestamp,current_timestamp)
                 """, searchId, userId, "AI_SEARCH", "Spring Boot updates", null);
 
         String chatHistory = mockMvc.perform(get("/api/v1/chat/conversations")

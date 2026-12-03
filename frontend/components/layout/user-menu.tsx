@@ -17,14 +17,7 @@ import { cn } from "@/lib/utils";
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const user = useAuthStore((state) => state.user);
   const router = useRouter();
-  const name = user?.displayName?.trim() || user?.email?.split("@")[0] || "?";
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-  // Deterministic hue per person, so two accounts never look identical.
-  const hue = Array.from(name).reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360;
+  const initials = (user?.displayName ?? "?").slice(0, 1).toUpperCase();
 
   const signOut = async () => {
     await logoutRequest();
@@ -42,11 +35,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           )}
           aria-label="Account menu"
         >
-          <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-ink"
-            style={{ backgroundColor: `hsl(${hue} 55% 92%)`, boxShadow: `inset 0 0 0 1px hsl(${hue} 45% 84%)` }}
-          >
-            {initials || "?"}
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface-muted text-caption font-medium text-muted">
+            {initials}
           </span>
           {compact ? null : (
             <span className="min-w-0 flex-1">
@@ -59,8 +49,8 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       <DropdownMenuContent align="start" className="w-60">
         <DropdownMenuLabel>Signed in as</DropdownMenuLabel>
         <div className="px-2.5 pb-2">
-          <p className="max-w-[168px] truncate text-small text-ink">{user?.displayName}</p>
-          <p className="max-w-[168px] truncate text-caption text-soft">{user?.email}</p>
+          <p className="truncate text-small text-ink">{user?.displayName}</p>
+          <p className="truncate text-caption text-soft">{user?.email}</p>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => router.push("/settings")}>

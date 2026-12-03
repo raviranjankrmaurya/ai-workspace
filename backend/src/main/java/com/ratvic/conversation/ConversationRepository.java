@@ -11,7 +11,13 @@ import java.util.UUID;
 
 public interface ConversationRepository extends JpaRepository<Conversation, UUID> {
 
-    Page<Conversation> findByUserIdAndTypeOrderByUpdatedAtDesc(UUID userId, ConversationType type, Pageable pageable);
+    @Query("""
+            select c from Conversation c
+            where c.userId = :userId and c.type = :type and c.archived = false
+            order by c.pinned desc, c.updatedAt desc
+            """)
+    Page<Conversation> findActive(@Param("userId") UUID userId, @Param("type") ConversationType type,
+                                  Pageable pageable);
 
     @Query("""
             select c from Conversation c

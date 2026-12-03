@@ -26,6 +26,11 @@ export const authApi = {
   login: (payload: { email: string; password: string }) =>
     apiFetch<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => apiFetch<User>("/api/v1/auth/me"),
+  googleLogin: (idToken: string) =>
+    apiFetch<AuthSession>("/api/v1/auth/oauth/google", {
+      method: "POST",
+      body: JSON.stringify({ idToken }),
+    }),
   updateProfile: (payload: { displayName?: string; defaultModelKey?: string; theme?: string }) =>
     apiFetch<User>("/api/v1/users/me", { method: "PATCH", body: JSON.stringify(payload) }),
 };
@@ -64,6 +69,16 @@ export const verificationApi = {
     apiFetch<VerificationStatus>("/api/v1/auth/resend-verification", { method: "POST" }),
 };
 
+export const conversationsApi = {
+  /** Type-agnostic session update: rename, pin, archive. */
+  update: (id: string, patch: { title?: string; pinned?: boolean; archived?: boolean }) =>
+    apiFetch<import("../types").ConversationSummary>(`/api/v1/conversations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  remove: (id: string) => apiFetch<void>(`/api/v1/conversations/${id}`, { method: "DELETE" }),
+};
+
 export const discoverApi = {
   feed: (topic: string, limit = 12) =>
     apiFetch<DiscoverFeed>(`/api/v1/discover?topic=${encodeURIComponent(topic)}&limit=${limit}`),
@@ -81,6 +96,11 @@ export const chatApi = {
       body: JSON.stringify(payload),
     }),
   getConversation: (id: string) => apiFetch<ConversationDetail>(`/api/v1/chat/conversations/${id}`),
+  updateConversation: (id: string, patch: { title?: string; pinned?: boolean; archived?: boolean }) =>
+    apiFetch<import("../types").ConversationSummary>(`/api/v1/chat/conversations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
   renameConversation: (id: string, title: string) =>
     apiFetch<ConversationSummary>(`/api/v1/chat/conversations/${id}`, {
       method: "PATCH",

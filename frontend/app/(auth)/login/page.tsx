@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorState } from "@/components/common/error-state";
+import { SocialAuth } from "@/components/auth/social-auth";
 import { authApi } from "@/lib/api/endpoints";
 import { useAuthStore } from "@/lib/stores/auth-store";
 
@@ -37,7 +38,7 @@ export default function LoginPage() {
     try {
       const session = await authApi.login(values);
       setSession(session);
-      router.replace("/");
+      router.replace("/chat");
     } catch (caught) {
       setError(caught);
     }
@@ -56,6 +57,8 @@ export default function LoginPage() {
         </>
       }
     >
+      <SocialAuth />
+
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error ? <ErrorState error={error} title="Could not sign in" /> : null}
         <div className="space-y-1.5">

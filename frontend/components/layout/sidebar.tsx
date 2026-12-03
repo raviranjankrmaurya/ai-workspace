@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { UserMenu } from "@/components/layout/user-menu";
+import { SessionMenu } from "@/components/layout/session-menu";
 import { useChatConversations, useSearchHistory } from "@/lib/hooks/use-conversations";
 import { useUiStore } from "@/lib/stores/ui-store";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -39,6 +40,8 @@ interface SessionEntry {
   href: string;
   updatedAt: string;
   kind: "chat" | "search";
+  pinned?: boolean;
+  archived?: boolean;
 }
 
 export function Sidebar() {
@@ -60,6 +63,8 @@ export function Sidebar() {
       href: `/chat/${conversation.id}`,
       updatedAt: conversation.updatedAt,
       kind: "chat" as const,
+      pinned: conversation.pinned,
+      archived: conversation.archived,
     })),
     ...(searches.data ?? []).map((item) => ({
       id: item.conversationId,
@@ -113,29 +118,6 @@ export function Sidebar() {
         </Button>
       </div>
 
-      <div className="px-3 pb-1">
-        <button
-          type="button"
-          onClick={() => setIncognito(!incognito)}
-          aria-pressed={incognito}
-          className={cn(
-            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-small transition-all duration-200",
-            incognito
-              ? "border-accent/35 bg-accent/[0.06] text-ink"
-              : "border-transparent text-muted hover:bg-surface-muted hover:text-ink",
-          )}
-        >
-          <EyeOff className={cn("size-4 transition-colors", incognito ? "text-accent" : "text-soft")} strokeWidth={1.7} />
-          <span className="flex-1 text-left">Incognito</span>
-          {incognito ? (
-            <span className="text-caption text-accent">on</span>
-          ) : (
-            <span className="text-caption text-soft">off</span>
-          )}
-          <Switch checked={incognito} aria-label="Toggle incognito" tabIndex={-1} />
-        </button>
-      </div>
-
       <nav className="space-y-0.5 px-2">
         {NAV.map((item) => {
           const active = pathname === item.href;
@@ -183,13 +165,13 @@ export function Sidebar() {
         ) : (
           <ul className="space-y-0.5">
             {sessions.map((session) => (
-              <li key={`${session.kind}-${session.id}`}>
+              <li key={`${session.kind}-${session.id}`} className="group/session relative">
                 <Link
                   href={session.href}
                   onClick={() => closeSidebar(false)}
                   title={`${session.title} · ${formatRelativeTime(session.updatedAt)}`}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-2 py-[7px] text-small transition-colors",
+                    "flex items-center gap-2 rounded-lg px-2 py-[7px] pr-8 text-small transition-colors",
                     pathname === session.href
                       ? "bg-surface-muted text-ink"
                       : "text-muted hover:bg-surface-muted hover:text-ink",
@@ -200,8 +182,17 @@ export function Sidebar() {
                   ) : (
                     <Bookmark className="size-3.5 shrink-0 text-soft" strokeWidth={1.7} />
                   )}
-                  <span className="truncate">{session.title}</span>
+                  <span className="truncate pr-6">{session.title}</span>
                 </Link>
+                <div className="absolute right-1 top-1/2 -translate-y-1/2">
+                  <SessionMenu
+                    id={session.id}
+                    title={session.title}
+                    pinned={session.pinned}
+                    archived={session.archived}
+                    active={pathname === session.href}
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -209,6 +200,15 @@ export function Sidebar() {
       </div>
 
       <div className="border-t border-hairline p-2">
+        <button
+          type="button"
+          onClick={() => setIncognito(!incognito)}
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-small text-muted transition-colors hover:bg-surface-muted hover:text-ink"
+        >
+          <EyeOff className="size-4" strokeWidth={1.7} />
+          <span className="flex-1 text-left">Incognito</span>
+          <Switch checked={incognito} aria-label="Toggle incognito" tabIndex={-1} />
+        </button>
         <button
           type="button"
           onClick={() => setTheme(nextTheme)}

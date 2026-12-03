@@ -109,6 +109,12 @@ public class AuthService {
         });
     }
 
+    /** Issues a session for an already-authenticated user (used by OAuth sign-in). */
+    @Transactional
+    public Session sessionFor(AppUser user) {
+        return issueSession(user);
+    }
+
     private Session issueSession(AppUser user) {
         String accessToken = jwtService.issueAccessToken(user);
         String rawRefreshToken = generateRefreshToken();

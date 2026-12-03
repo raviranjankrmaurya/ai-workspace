@@ -57,7 +57,8 @@ public class ConversationController {
     public ApiResponse<ConversationSummary> rename(@AuthenticationPrincipal UserPrincipal principal,
                                                    @PathVariable UUID id,
                                                    @Valid @RequestBody UpdateConversationRequest request) {
-        return ApiResponse.ok(conversationService.rename(principal.id(), id, request.title(), null));
+        return ApiResponse.ok(conversationService.update(principal.id(), id, request.title(), request.pinned(),
+                request.archived(), null));
     }
 
     @DeleteMapping("/{id}")

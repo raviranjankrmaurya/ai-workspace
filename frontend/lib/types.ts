@@ -17,6 +17,8 @@ export interface User {
 
 export interface ConversationSummary {
   id: string;
+  pinned?: boolean;
+  archived?: boolean;
   type: ConversationType;
   title: string;
   modelKey: string | null;

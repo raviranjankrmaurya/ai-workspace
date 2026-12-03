@@ -38,6 +38,12 @@ public class Conversation {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(nullable = false)
+    private boolean pinned;
+
+    @Column(nullable = false)
+    private boolean archived;
+
     protected Conversation() {
     }
 
@@ -103,4 +109,29 @@ public class Conversation {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    public boolean isPinned() {
+        return pinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        this.pinned = pinned;
+    }
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
+
+    /** Renames the session and bumps its position in the list. */
+    public void rename(String title) {
+        if (title != null && !title.isBlank()) {
+            this.title = title.trim();
+        }
+        touch();
+    }
+
 }

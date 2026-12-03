@@ -51,9 +51,29 @@ public class ConversationService {
     public PageResult<ConversationSummary> list(UUID userId, ConversationType type, String query, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), clampSize(size), Sort.by(Sort.Direction.DESC, "updatedAt"));
         Page<Conversation> result = (query == null || query.isBlank())
-                ? conversationRepository.findByUserIdAndTypeOrderByUpdatedAtDesc(userId, type, pageable)
+                ? conversationRepository.findActive(userId, type, pageable)
                 : conversationRepository.search(userId, type, query.trim(), pageable);
         return PageResult.of(result, ConversationSummary::from);
+    }
+
+    /** Rename, pin or archive in one call; null fields are left untouched. */
+    @Transactional
+    public ConversationSummary update(UUID userId, UUID conversationId, String title, Boolean pinned,
+                                      Boolean archived, ConversationType expectedType) {
+        Conversation conversation = expectedType == null
+                ? requireOwned(userId, conversationId)
+                : requireOwned(userId, conversationId, expectedType);
+        if (title != null && !title.isBlank()) {
+            conversation.rename(title);
+        }
+        if (pinned != null) {
+            conversation.setPinned(pinned);
+        }
+        if (archived != null) {
+            conversation.setArchived(archived);
+        }
+        conversationRepository.save(conversation);
+        return ConversationSummary.from(conversation);
     }
 
     @Transactional

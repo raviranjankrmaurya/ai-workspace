@@ -1,5 +1,6 @@
 package com.ratvic.auth;
 
+import com.ratvic.auth.dto.GoogleLoginRequest;
 import com.ratvic.auth.dto.LoginRequest;
 import com.ratvic.auth.dto.RegisterRequest;
 import com.ratvic.auth.dto.VerificationStatusResponse;
@@ -9,6 +10,7 @@ import com.ratvic.auth.dto.TokenResponse;
 import com.ratvic.common.api.ApiResponse;
 import com.ratvic.config.SecurityProperties;
 import com.ratvic.security.UserPrincipal;
+import com.ratvic.user.AppUser;
 import com.ratvic.user.UserService;
 import com.ratvic.user.dto.UserResponse;
 import jakarta.servlet.http.Cookie;
@@ -35,15 +37,18 @@ public class AuthController {
     private final UserService userService;
     private final SecurityProperties securityProperties;
     private final EmailVerificationService emailVerificationService;
+    private final GoogleAuthService googleAuthService;
 
     public AuthController(AuthService authService,
                           UserService userService,
                           SecurityProperties securityProperties,
-                          EmailVerificationService emailVerificationService) {
+                          EmailVerificationService emailVerificationService,
+                          GoogleAuthService googleAuthService) {
         this.authService = authService;
         this.userService = userService;
         this.securityProperties = securityProperties;
         this.emailVerificationService = emailVerificationService;
+        this.googleAuthService = googleAuthService;
     }
 
     @PostMapping("/register")
@@ -72,6 +77,17 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthService.Session session = authService.login(request);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken()).toString())
+                .body(ApiResponse.ok(toResponse(session)));
+    }
+
+    /** "Continue with Google": exchanges a Google ID token for our own session. */
+    @PostMapping("/oauth/google")
+    public ResponseEntity<ApiResponse<TokenResponse>> google(@Valid @RequestBody GoogleLoginRequest request) {
+        GoogleAuthService.GoogleIdentity identity = googleAuthService.verify(request.idToken());
+        AppUser user = googleAuthService.upsert(identity);
+        AuthService.Session session = authService.sessionFor(user);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken()).toString())
                 .body(ApiResponse.ok(toResponse(session)));
