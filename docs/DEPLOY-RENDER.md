@@ -112,6 +112,37 @@ Bina Resend ke bhi app chalti hai (dev me link logs me milta hai). Resend par do
 
 Domain kharidna ho to: `.com` ~₹800/saal, `.in` ~₹500/saal. DNS ke liye Cloudflare free hai.
 
+### GoDaddy se liya domain Resend par verify karna (step by step)
+
+`ratvic.in` jaise domain ke saath 10-15 minute me ho jaata hai:
+
+1. **Resend -> Domains -> Add domain** -> `ratvic.in` (root domain use karein, subdomain se aasan hai).
+   Agar pehle `ai.ratvic.com` add kiya tha aur verify nahi hua, usse ignore ya delete kar dein.
+2. Resend 3 records deta hai — **GoDaddy -> ratvic.in -> DNS -> Add New Record** me ek-ek karke daalein:
+
+   | Type | Name (GoDaddy me) | Value | TTL |
+   |---|---|---|---|
+   | MX | `send` | `feedback-smtp.<region>.amazonses.com` (priority 10) | 1 hour |
+   | TXT | `send` | `v=spf1 include:amazonses.com ~all` | 1 hour |
+   | TXT | `resend._domainkey` | Resend ka DKIM public key (`p=MIGf...`) | 1 hour |
+
+   Resend jo exact naam/value deta hai **wahi** copy karein — region aur key har account me alag hote hain.
+   GoDaddy me `Name` field me sirf `send` likhna hai, `send.ratvic.in` nahi.
+3. Resend me **Verify DNS records** dabaein. Status **Verified** hone ka intezaar karein (kabhi 5 min, kabhi 1 ghanta).
+4. Render -> `ratvic-api` -> Environment:
+
+   | Variable | Value |
+   |---|---|
+   | `EMAIL_FROM` | `Ratvic <noreply@ratvic.in>` |
+   | `RESEND_API_KEY` | `re_...` |
+   | `APP_URL` | `https://ratvic.in` (ya jahan frontend chal raha ho) |
+
+5. Save -> redeploy. Register karein: OTP mail `noreply@ratvic.in` se aayega.
+6. Confirm: `GET /api/v1/admin/provider-health` -> `email.transport = "resend"`, `email.testSender = false`.
+
+**Dhyan rakhein:** GoDaddy ka default "parked page" A record email ko nahi rokta, is liye use chhedne ki
+zaroorat nahi. Sirf upar wale 3 records add karein. Agar `send` naam ka record pehle se ho to usse replace karein.
+
 ### Turant chalu karne ka rasta: SMTP (bina domain verify kiye)
 
 Transport order: **SMTP -> Resend -> log**. SMTP set karte hi Resend skip ho jaata hai.
