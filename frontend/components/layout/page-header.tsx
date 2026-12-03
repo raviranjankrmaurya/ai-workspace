@@ -29,7 +29,7 @@ export function PageHeader({
       </Button>
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-small font-medium text-ink">{title}</h1>
-        {subtitle ? <p className="truncate text-caption text-soft">{subtitle}</p> : null}
+        {subtitle ? <p className="hidden truncate text-caption text-soft sm:block">{subtitle}</p> : null}
       </div>
       <div className="flex items-center gap-1.5">
         {actions}

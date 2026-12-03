@@ -63,7 +63,7 @@ export function Composer({
     <div className="w-full">
       <div
         className={cn(
-          "rounded-panel border border-hairline bg-surface px-3 py-2.5 transition-colors focus-within:border-soft/60",
+          "rounded-panel border border-hairline bg-surface px-2.5 py-2 transition-colors focus-within:border-soft/60 sm:px-3 sm:py-2.5",
           "shadow-subtle",
         )}
       >

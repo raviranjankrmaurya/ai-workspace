@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/common/error-state";
 import { directApi, filesApi } from "@/lib/api/endpoints";
+import { useAuthStore } from "@/lib/stores/auth-store";
 import type { DirectThread } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,9 @@ export default function ChatsPage() {
   const [username, setUsername] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const me = useAuthStore((state) => state.user);
+  const ownHandle = username.replace(/^@/, "").trim().toLowerCase();
+  const sameAsMe = Boolean(me?.username) && ownHandle === (me?.username ?? "").toLowerCase();
 
   const threads = useQuery({ queryKey: ["direct-threads"], queryFn: directApi.threads });
   const messages = useQuery({
@@ -51,7 +55,7 @@ export default function ChatsPage() {
 
   return (
     <>
-      <PageHeader title="Chats" subtitle="Message people by @username — mention @ratvic to bring the assistant in" />
+      <PageHeader title="Chats" subtitle="Message people by @username" />
       <div className="flex-1 overflow-hidden">
         <div className="mx-auto grid h-full w-full max-w-5xl grid-rows-[auto_1fr] gap-4 px-4 py-6 md:grid-cols-[280px_1fr] md:grid-rows-1 md:px-6">
           <section className="space-y-3">
@@ -73,7 +77,12 @@ export default function ChatsPage() {
                 {open.isPending ? <Loader2 className="size-4 animate-spin" /> : <MessageSquarePlus className="size-4" />}
               </Button>
             </div>
-            {open.isError ? <ErrorState error={open.error} title="Could not open that chat" /> : null}
+            {sameAsMe ? (
+              <p className="text-caption text-soft">That is your own handle — enter someone else&apos;s @username.</p>
+            ) : null}
+            {open.isError ? (
+              <ErrorState compact error={open.error} title="Could not open that chat" />
+            ) : null}
 
             <ul className="space-y-1">
               {(threads.data ?? []).map((thread) => (
@@ -99,7 +108,7 @@ export default function ChatsPage() {
             </ul>
           </section>
 
-          <section className="flex min-h-0 flex-col rounded-card border border-hairline bg-surface">
+          <section className="flex min-h-[300px] flex-col rounded-card border border-hairline bg-surface md:min-h-0">
             {selected ? (
               <>
                 <header className="flex items-center justify-between border-b border-hairline px-4 py-3">
@@ -175,9 +184,7 @@ export default function ChatsPage() {
               </>
             ) : (
               <div className="flex flex-1 items-center justify-center p-8 text-center">
-                <p className="text-small text-muted">
-                  Pick a chat on the left, or start one with someone&apos;s @username.
-                </p>
+                <p className="text-small text-muted">Pick a chat, or start one above.</p>
               </div>
             )}
           </section>
