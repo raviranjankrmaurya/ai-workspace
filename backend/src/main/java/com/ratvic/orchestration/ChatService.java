@@ -36,6 +36,8 @@ import com.ratvic.tools.ToolRunner;
 import com.ratvic.tools.dto.SearchHit;
 import com.ratvic.tools.dto.ToolResultDto;
 import com.ratvic.user.UserService;
+import com.ratvic.files.FileService;
+import com.ratvic.projects.ProjectService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,6 +77,8 @@ public class ChatService {
     private final SearchProperties searchProperties;
     private final UserService userService;
     private final MemoryService memoryService;
+    private final FileService fileService;
+    private final ProjectService projectService;
     private final ObjectMapper objectMapper;
     private final Executor streamingExecutor;
 
@@ -94,6 +98,8 @@ public class ChatService {
                        SearchProperties searchProperties,
                        UserService userService,
                        MemoryService memoryService,
+                       FileService fileService,
+                       ProjectService projectService,
                        ObjectMapper objectMapper,
                        @Qualifier("streamingExecutor") Executor streamingExecutor) {
         this.conversationService = conversationService;
@@ -112,6 +118,8 @@ public class ChatService {
         this.searchProperties = searchProperties;
         this.userService = userService;
         this.memoryService = memoryService;
+        this.fileService = fileService;
+        this.projectService = projectService;
         this.objectMapper = objectMapper;
         this.streamingExecutor = streamingExecutor;
     }
@@ -152,6 +160,11 @@ public class ChatService {
 
     /** Creates a conversation and prepares its first turn (unified "ask" surface). */
     public PreparedChat prepareNew(UUID userId, String content, String requestedModelKey, boolean webSearch) {
+        return prepareNew(userId, content, requestedModelKey, webSearch, null, null);
+    }
+
+    public PreparedChat prepareNew(UUID userId, String content, String requestedModelKey, boolean webSearch,
+                                   java.util.List<UUID> attachmentIds, UUID projectId) {
         String modelKey = resolveModelKey(userId, content, requestedModelKey);
         Conversation conversation = conversationService.create(userId, ConversationType.AI_CHAT,
                 titleFrom(content), modelKey);
@@ -163,6 +176,11 @@ public class ChatService {
      * Grounding still runs through the search tool so the answer can cite real sources.
      */
     public PreparedChat prepareEphemeral(UUID userId, String content, String requestedModelKey, boolean webSearch) {
+        return prepareEphemeral(userId, content, requestedModelKey, webSearch, null);
+    }
+
+    public PreparedChat prepareEphemeral(UUID userId, String content, String requestedModelKey, boolean webSearch,
+                                         java.util.List<UUID> attachmentIds) {
         if (content == null || content.isBlank()) {
             throw new BadRequestException("Message content is required.");
         }
@@ -170,11 +188,11 @@ public class ChatService {
         ModelConfiguration model = modelCatalogService.requireModel(modelKey, userId);
 
         List<SourceResponse> sources = webSearch ? ephemeralSources(userId, content) : List.of();
-        String systemPrompt = withMemory(userId, sources.isEmpty()
+        String systemPrompt = withContext(userId, null, attachmentIds, sources.isEmpty()
                 ? PromptBuilder.DEFAULT_SYSTEM_PROMPT
                 : PromptBuilder.groundedSystemPrompt(sources));
         ChatCompletionRequest request = new ChatCompletionRequest(
-                model.getModelKey(),
+                model.apiModelId(),
                 systemPrompt,
                 List.of(com.ratvic.provider.ChatMessage.user(content.trim())),
                 chatProperties.defaultTemperature(),
@@ -182,6 +200,14 @@ public class ChatService {
 
         return new PreparedChat(null, UUID.randomUUID(), null, null, modelKey, model.getProvider().getKey(),
                 request, sources, null, true, userId);
+    }
+
+    /** Profile memory, attached files and project documents, all in one system prompt. */
+    private String withContext(UUID userId, UUID projectId, java.util.List<UUID> attachmentIds, String systemPrompt) {
+        String files = fileService.contextFor(userId, attachmentIds);
+        String project = projectService.contextFor(userId, projectId);
+        String merged = systemPrompt + (project.isBlank() ? "" : project) + (files.isBlank() ? "" : files);
+        return withMemory(userId, merged);
     }
 
     /** Adds the user's own profile memory (profession, about, instructions) to a system prompt. */

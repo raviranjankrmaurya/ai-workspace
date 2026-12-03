@@ -21,7 +21,9 @@ public record AskRequest(
 
         Boolean incognito,
 
-        String conversationId) {
+        String conversationId,
+
+        java.util.List<java.util.UUID> attachmentIds) {
 
     public boolean searchMode() {
         return mode == null || "SEARCH".equalsIgnoreCase(mode);

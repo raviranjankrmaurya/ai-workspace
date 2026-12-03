@@ -166,3 +166,46 @@ export const artifactsApi = {
 export const usageApi = {
   summary: () => apiFetch<UsageSummary>("/api/v1/usage/summary"),
 };
+
+export const filesApi = {
+  upload: async (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return apiFetch<import("../types").UploadedFile>("/api/v1/files", { method: "POST", body });
+  },
+  list: () => apiFetch<import("../types").UploadedFile[]>("/api/v1/files"),
+};
+
+export const projectsApi = {
+  list: () => apiFetch<import("../types").Project[]>("/api/v1/projects"),
+  create: (name: string, description?: string) =>
+    apiFetch<import("../types").Project>("/api/v1/projects", {
+      method: "POST",
+      body: JSON.stringify({ name, description }),
+    }),
+  detail: (id: string) => apiFetch<import("../types").ProjectDetail>(`/api/v1/projects/${id}`),
+  addDocument: (id: string, fileId: string) =>
+    apiFetch<import("../types").ProjectDetail>(`/api/v1/projects/${id}/documents`, {
+      method: "POST",
+      body: JSON.stringify({ fileId }),
+    }),
+  removeDocument: (id: string, fileId: string) =>
+    apiFetch<void>(`/api/v1/projects/${id}/documents/${fileId}`, { method: "DELETE" }),
+  remove: (id: string) => apiFetch<void>(`/api/v1/projects/${id}`, { method: "DELETE" }),
+};
+
+export const directApi = {
+  threads: () => apiFetch<import("../types").DirectThread[]>("/api/v1/direct/threads"),
+  open: (username: string) =>
+    apiFetch<import("../types").DirectThread>("/api/v1/direct/threads", {
+      method: "POST",
+      body: JSON.stringify({ username }),
+    }),
+  messages: (id: string) =>
+    apiFetch<import("../types").DirectMessage[]>(`/api/v1/direct/threads/${id}/messages`),
+  send: (id: string, content: string, fileId?: string) =>
+    apiFetch<import("../types").DirectMessage[]>(`/api/v1/direct/threads/${id}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ content, fileId }),
+    }),
+};

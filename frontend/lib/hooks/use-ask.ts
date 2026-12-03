@@ -35,6 +35,7 @@ interface AskOptions {
   mode?: AskMode;
   incognito?: boolean;
   modelKey?: string;
+  attachmentIds?: string[];
 }
 
 /** Streaming state machine for the unified ask surface (search + chat in one). */
@@ -73,6 +74,7 @@ export function useAsk() {
             mode,
             incognito,
             conversationId: options.conversationId ?? undefined,
+            attachmentIds: options.attachmentIds ?? undefined,
           },
           signal: controller.signal,
           onEvent: (event, data) => {

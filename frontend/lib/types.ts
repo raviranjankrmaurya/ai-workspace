@@ -235,3 +235,45 @@ export interface VerificationStatus {
   transport: string;
   message: string;
 }
+
+export interface UploadedFile {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  readable: boolean;
+  createdAt: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string | null;
+  documentCount: number;
+  updatedAt: string;
+}
+
+export interface ProjectDetail {
+  id: string;
+  name: string;
+  description: string | null;
+  documents: UploadedFile[];
+}
+
+export interface DirectThread {
+  id: string;
+  peerUsername: string;
+  peerDisplayName: string;
+  lastMessage: string;
+  updatedAt: string;
+}
+
+export interface DirectMessage {
+  id: string;
+  kind: "USER" | "AI";
+  senderUsername: string;
+  senderDisplayName: string;
+  content: string;
+  fileId: string | null;
+  createdAt: string;
+}

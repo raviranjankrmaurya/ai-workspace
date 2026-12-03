@@ -30,6 +30,10 @@ public class ModelConfiguration {
     @Column(name = "display_name", nullable = false, length = 160)
     private String displayName;
 
+    /** The id sent to the provider; falls back to {@link #modelKey} when unset. */
+    @Column(name = "upstream_model_key", length = 160)
+    private String upstreamModelKey;
+
     @Column(name = "context_window", nullable = false)
     private int contextWindow;
 
@@ -98,6 +102,31 @@ public class ModelConfiguration {
 
     public ModelProvider getProvider() {
         return provider;
+    }
+
+    /** Id used on the wire. Providers rename/retire ids, so this can differ from the catalog key. */
+    public String apiModelId() {
+        return upstreamModelKey == null || upstreamModelKey.isBlank() ? modelKey : upstreamModelKey;
+    }
+
+    public String getUpstreamModelKey() {
+        return upstreamModelKey;
+    }
+
+    public void setUpstreamModelKey(String upstreamModelKey) {
+        this.upstreamModelKey = upstreamModelKey;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setMaxOutputTokens(int maxOutputTokens) {
+        this.maxOutputTokens = maxOutputTokens;
     }
 
     public String getModelKey() {

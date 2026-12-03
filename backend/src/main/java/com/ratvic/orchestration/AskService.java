@@ -20,12 +20,14 @@ public class AskService {
         boolean grounded = request.searchMode();
         PreparedChat prepared;
         if (request.incognitoEnabled()) {
-            prepared = chatService.prepareEphemeral(userId, request.content(), request.modelKey(), grounded);
+            prepared = chatService.prepareEphemeral(userId, request.content(), request.modelKey(), grounded,
+                    request.attachmentIds());
         } else if (request.conversationId() != null && !request.conversationId().isBlank()) {
             prepared = chatService.prepare(userId, parseConversationId(request.conversationId()),
                     request.content(), request.modelKey(), grounded);
         } else {
-            prepared = chatService.prepareNew(userId, request.content(), request.modelKey(), grounded);
+            prepared = chatService.prepareNew(userId, request.content(), request.modelKey(), grounded,
+                    request.attachmentIds(), null);
         }
         return chatService.stream(prepared);
     }

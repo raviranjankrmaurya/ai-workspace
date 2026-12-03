@@ -3,20 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  ArrowUpRight,
-  Bookmark,
-  Compass,
-  EyeOff,
-  FileText,
-  MoreHorizontal,
-  Palette,
-  Plug,
-  Plus,
-  Search,
-  Settings,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Bookmark, Compass, EyeOff, FileText, FolderKanban, MessageCircle, MoreHorizontal, Palette, Plug, Plus, Search, Settings, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +16,8 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 
 const NAV = [
   { href: "/discover", label: "Discover", icon: Compass },
+  { href: "/chats", label: "Chats", icon: MessageCircle },
+  { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/artifacts", label: "Artifacts", icon: FileText },
   { href: "/research", label: "Plugins", icon: Plug, soon: true },
   { href: "/agents", label: "More", icon: MoreHorizontal, soon: true },

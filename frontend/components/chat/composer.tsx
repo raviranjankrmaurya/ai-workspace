@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowUp, Globe, Paperclip, Square } from "lucide-react";
+import { ArrowUp, FileText, Globe, Loader2, Paperclip, Square, X } from "lucide-react";
+import type { UploadedFile } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -21,6 +22,10 @@ export function Composer({
   hint,
   webSearch,
   onWebSearchChange,
+  attachments = [],
+  onAttach,
+  onRemoveAttachment,
+  uploading = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -34,8 +39,13 @@ export function Composer({
   hint?: string;
   webSearch?: boolean;
   onWebSearchChange?: (enabled: boolean) => void;
+  attachments?: UploadedFile[];
+  onAttach?: (file: File) => void;
+  onRemoveAttachment?: (id: string) => void;
+  uploading?: boolean;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const element = textareaRef.current;
@@ -57,7 +67,34 @@ export function Composer({
           "shadow-subtle",
         )}
       >
-        <Textarea
+        {attachments.length ? (
+          <div className="mb-1.5 flex flex-wrap gap-1.5">
+            {attachments.map((file) => (
+              <span
+                key={file.id}
+                className="inline-flex max-w-[220px] items-center gap-1.5 rounded-pill border border-hairline bg-surface-muted px-2 py-1 text-caption text-muted"
+              >
+                <FileText className="size-3 shrink-0 text-soft" />
+                <span className="truncate">{file.filename}</span>
+                {onRemoveAttachment ? (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${file.filename}`}
+                    onClick={() => onRemoveAttachment(file.id)}
+                    className="text-soft transition-colors hover:text-danger"
+                  >
+                    <X className="size-3" />
+                  </button>
+                ) : null}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-start gap-2">
+          <span aria-hidden className="mt-2 select-none font-mono text-small text-accent">
+            ❯
+          </span>
+          <Textarea
           ref={textareaRef}
           value={value}
           rows={1}
@@ -71,19 +108,36 @@ export function Composer({
             }
           }}
           aria-label="Message"
-          className="max-h-[220px] min-h-9 px-1 py-1.5"
+          className="max-h-[220px] min-h-9 px-0 py-1.5 font-mono text-[13px] leading-relaxed"
         />
+        </div>
+        {streaming ? (
+          <p className="mt-1 flex items-center gap-1.5 font-mono text-caption text-soft">
+            <span className="inline-block size-1.5 animate-pulse rounded-full bg-accent" />
+            working…
+          </p>
+        ) : null}
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
-            <Tooltip label="Attachments are not implemented yet">
+            <input
+              ref={fileRef}
+              type="file"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file && onAttach) onAttach(file);
+                event.target.value = "";
+              }}
+            />
+            <Tooltip label={onAttach ? "Attach a file (10 MB)" : "Attach a file"}>
               <Button
                 variant="quiet"
                 size="icon"
-                aria-disabled="true"
-                className="cursor-not-allowed opacity-55"
-                onClick={(event) => event.preventDefault()}
+                onClick={() => fileRef.current?.click()}
+                disabled={!onAttach || uploading}
+                aria-label="Attach a file"
               >
-                <Paperclip className="size-4" />
+                {uploading ? <Loader2 className="size-4 animate-spin" /> : <Paperclip className="size-4" />}
               </Button>
             </Tooltip>
             {onWebSearchChange ? (
