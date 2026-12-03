@@ -143,6 +143,37 @@ Domain kharidna ho to: `.com` ~₹800/saal, `.in` ~₹500/saal. DNS ke liye Clou
 **Dhyan rakhein:** GoDaddy ka default "parked page" A record email ko nahi rokta, is liye use chhedne ki
 zaroorat nahi. Sirf upar wale 3 records add karein. Agar `send` naam ka record pehle se ho to usse replace karein.
 
+### Subdomain (`ai.ratvic.in`) par email + app
+
+Root ke bajaye subdomain use karna bilkul theek hai — Resend usi tarah verify karta hai, bas GoDaddy me
+record ke **Name** field me subdomain judna chahiye:
+
+1. **Resend -> Domains -> Add domain** -> `ai.ratvic.in`.
+2. Jo 3 records Resend de, unhe **GoDaddy -> ratvic.in -> DNS** me is tarah daalein (GoDaddy me naam root
+   domain ke **saamne** ka hissa hota hai):
+
+   | Type | GoDaddy Name | Value |
+   |---|---|---|
+   | MX | `send.ai` | `feedback-smtp.<region>.amazonses.com` (priority 10) |
+   | TXT | `send.ai` | `v=spf1 include:amazonses.com ~all` |
+   | TXT | `resend._domainkey.ai` | DKIM public key (`p=MIGf...`) |
+
+   Yani `send.ai.ratvic.in` ke liye Name = `send.ai`, aur `resend._domainkey.ai.ratvic.in` ke liye
+   Name = `resend._domainkey.ai`. GoDaddy me `ratvic.in` dobara likhne ki zaroorat nahi.
+3. Resend me **Verify** -> status **Verified**.
+4. Render -> `ratvic-api` -> Environment:
+
+   | Variable | Value |
+   |---|---|
+   | `EMAIL_FROM` | `Ratvic <noreply@ai.ratvic.in>` |
+   | `APP_URL` | `https://ai.ratvic.in` |
+   | `CORS_ALLOWED_ORIGINS` | `https://ai.ratvic.in` |
+
+5. Vercel -> project -> **Domains** -> `ai.ratvic.in` add karein. Vercel jo record de (aam taur par
+   `CNAME ai -> cname.vercel-dns.com`), wahi GoDaddy me add karein. Root `ratvic.in` ko Vercel par
+   redirect kar dein to purana URL bhi kaam karega.
+6. `GET /api/v1/admin/provider-health` -> `email.from = "Ratvic <noreply@ai.ratvic.in>"`, `testSender = false`.
+
 ### Turant chalu karne ka rasta: SMTP (bina domain verify kiye)
 
 Transport order: **SMTP -> Resend -> log**. SMTP set karte hi Resend skip ho jaata hai.
